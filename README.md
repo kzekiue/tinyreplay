@@ -1,4 +1,9 @@
-# tinyreplay
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/lockup-light.svg">
+    <img src="docs/public/brand/lockup.svg" alt="tinyreplay" width="286">
+  </picture>
+</h1>
 
 tinyreplay is a small, self-hosted session replay tool. It records browser
 sessions with a browser SDK, stores replay batches in local SQLite, and shows
@@ -17,7 +22,7 @@ The `v0.1.0` release should be treated as an early self-hosted release.
 
 Documentation: <https://tinyreplay.hane.studio>.
 
-![The TinyReplay dashboard replaying a session: session list on the left, the replay stage in the center, and the event timeline on the right.](docs/public/dashboard.png)
+![The TinyReplay dashboard replaying a session: recordings on the left, the replay in the center, the log on the right, and the reel and five-lane tape below.](docs/public/dashboard.png)
 
 ## Quick Start
 

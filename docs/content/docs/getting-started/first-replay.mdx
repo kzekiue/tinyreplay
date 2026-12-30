@@ -57,10 +57,23 @@ events and flushes a batch every five seconds (and once more on page unload).
 <Step>
 ### Watch it back
 
-Open `http://localhost:3000`, click your session in the list, and scrub the
-timeline. The replay stage is the hero; everything else recedes.
+Open `http://localhost:3000`, pick your session from the shelf, and press
+play. Below the replay are the two parts you will use most:
 
-![The TinyReplay dashboard replaying a session: session list on the left, the replay stage in the center, and the event timeline on the right.](/dashboard.png)
+- **The reel.** One full turn is the whole recording. Hold it to stop the tape, turn it
+  to find the moment, let go to carry on. Flick it and it coasts.
+- **The tape.** Five lanes: pages, hands, network, logs, and errors. Click
+  anywhere to go there.
+
+| Key       | Does                                                       |
+| --------- | ---------------------------------------------------------- |
+| `space`   | play or pause                                              |
+| `←` `→`   | back or forward ten seconds                                |
+| `[` `]`   | previous or next mark: a page, a rage click, or a failure  |
+| `↑` `↓`   | faster or slower                                           |
+| `f`       | full view                                                  |
+
+![The TinyReplay dashboard replaying a session: recordings on the left, the replay in the center, the log on the right, and the reel and five-lane tape below.](/dashboard.png)
 </Step>
 </Steps>
 

@@ -1,23 +1,30 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { ThemeControl } from './faceplate-controls';
-import { ThemePicker } from './theme-picker';
+import { ThemeKeys } from './faceplate-controls';
+import { FinishKeys } from './finish-keys';
+import { Readout } from './instrument/Readout';
+import { splitBytes } from '@/lib/format';
 import { setRetentionAction, reclaimSpaceAction, deleteAllSessionsAction } from '@/app/actions';
 
-function fmtBytes(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
-  if (n >= 1e6) return `${Math.round(n / 1e6)} MB`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} KB`;
-  return `${n} B`;
+function Section({ title, children, note }: { title: string; note: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="setting">
+      <div className="setting-name">
+        <h2>{title}</h2>
+        <p>{note}</p>
+      </div>
+      <div className="well setting-controls">{children}</div>
+    </section>
+  );
 }
 
 const PRESETS = [
-  { d: 0, label: 'Keep forever' },
   { d: 7, label: '7 days' },
   { d: 30, label: '30 days' },
   { d: 90, label: '90 days' },
+  { d: 0, label: 'forever' },
 ];
 
 export function RetentionSection({ initial }: { initial: number }) {
@@ -30,154 +37,142 @@ export function RetentionSection({ initial }: { initial: number }) {
   };
   const isPreset = PRESETS.some((p) => p.d === days);
   return (
-    <section className="set-section">
-      <div className="set-head">
-        <h2>Retention</h2>
-        <p>Automatically delete recordings older than this window. TinyReplay checks once an hour.</p>
-      </div>
-      <div className="segmented set-presets" role="group" aria-label="Retention window">
+    <Section title="keep for" note="older recordings are erased by themselves. checked once an hour.">
+      <div className="key-row" role="group" aria-label="keep recordings for">
         {PRESETS.map((p) => (
-          <button
-            key={p.d}
-            type="button"
-            className="seg"
-            aria-pressed={days === p.d}
-            disabled={pending}
-            onClick={() => apply(p.d)}
-          >
+          <button key={p.d} type="button" className="key" aria-pressed={days === p.d} disabled={pending} onClick={() => apply(p.d)}>
             {p.label}
           </button>
         ))}
+        <form
+          className="slot"
+          data-set={!isPreset || undefined}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = Number.parseInt(custom, 10);
+            if (Number.isFinite(n) && n > 0) {
+              apply(n);
+              setCustom('');
+            }
+          }}
+        >
+          <input
+            type="number"
+            min="1"
+            placeholder={isPreset ? 'other' : String(days)}
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            aria-label={isPreset ? 'another number of days' : `another number of days, now ${days}`}
+          />
+          {custom ? <button type="submit" disabled={pending}>set</button> : <span>days</span>}
+        </form>
       </div>
-      <form
-        className="set-custom"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const n = Number.parseInt(custom, 10);
-          if (Number.isFinite(n) && n > 0) {
-            apply(n);
-            setCustom('');
-          }
-        }}
-      >
-        <input
-          className="input"
-          type="number"
-          min="1"
-          placeholder="Custom days"
-          value={custom}
-          onChange={(e) => setCustom(e.target.value)}
-          aria-label="Custom retention days"
-        />
-        <button type="submit" className="btn" disabled={pending || !custom}>
-          Save days
-        </button>
-        {!isPreset ? <span className="set-note">Currently {days} days.</span> : null}
-      </form>
-    </section>
+    </Section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Gauge({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="set-stat">
-      <span className="label">{label}</span>
-      <span className="set-stat-v mono">{value}</span>
+    <div>
+      <dt>{label}</dt>
+      <dd><Readout value={value} size={36} /> {unit}</dd>
     </div>
   );
 }
 
 export function StorageSection({
-  sizeBytes,
-  freeBytes,
-  sessions,
+  sizeBytes, freeBytes, sessions,
 }: {
   sizeBytes: number;
   freeBytes: number | null;
   sessions: number;
 }) {
   const [pending, start] = useTransition();
+  const free = freeBytes === null ? { value: '-', unit: undefined } : splitBytes(freeBytes);
   return (
-    <section className="set-section">
-      <div className="set-head">
-        <h2>Storage</h2>
-        <p>Local SQLite storage on this machine. Recordings stay on this server.</p>
+    <Section title="storage" note="one sqlite file on this machine. compacting applies the limit above now and gives the space back.">
+      <dl className="glass gauges">
+        <Gauge label="recordings" value={String(sessions)} />
+        <Gauge label="stored" {...splitBytes(sizeBytes)} />
+        <Gauge label="free" {...free} />
+      </dl>
+      <div className="key-row">
+        <button type="button" className="key" disabled={pending} onClick={() => start(() => reclaimSpaceAction())}>
+          {pending ? 'compacting' : 'compact'}
+        </button>
       </div>
-      <div className="set-readout">
-        <Stat label="Database size" value={fmtBytes(sizeBytes)} />
-        <Stat label="Recordings" value={sessions.toLocaleString()} />
-        <Stat label="Free disk" value={freeBytes != null ? fmtBytes(freeBytes) : '-'} />
-      </div>
-      <button type="button" className="btn" disabled={pending} onClick={() => start(() => reclaimSpaceAction())}>
-        {pending ? 'Reclaiming…' : 'Reclaim space'}
-      </button>
-      <p className="set-note">Applies retention now and compacts the database file.</p>
-    </section>
+    </Section>
   );
 }
 
-export function ThemeSection() {
+export function AppearanceSection() {
   return (
-    <section className="set-section">
-      <div className="set-head">
-        <h2>Theme</h2>
-        <p>Choose the console finish and whether it follows your system theme.</p>
-      </div>
-      <ThemePicker />
-      <div className="set-subhead">
-        <span className="label">Appearance</span>
-        <ThemeControl />
-      </div>
-    </section>
+    <Section title="finish" note="the colour of the shell, and the light it stands in.">
+      <FinishKeys />
+      <ThemeKeys />
+    </Section>
   );
 }
+
+const MASKS = [
+  ['data-tr-mask', 'hides the text inside'],
+  ['data-tr-ignore', 'leaves the element out entirely'],
+  ['data-tr-unmask', 'shows a field that is safe to show'],
+];
 
 export function MaskingSection() {
   return (
-    <section className="set-section">
-      <div className="set-head">
-        <h2>Masking</h2>
-        <p>
-          Privacy masking happens in the SDK at capture time, before anything reaches this server -
-          inputs and flagged elements are never recorded. Use `data-tr-mask` for sensitive text,
-          `data-tr-ignore` for blocked regions, and `data-tr-unmask` only for non-sensitive fields.
-        </p>
-      </div>
-    </section>
+    <Section title="masking" note="happens in the visitor's browser, before anything is sent. every field is masked unless you say otherwise.">
+      <dl className="plate masks">
+        {MASKS.map(([k, v]) => (
+          <div key={k}>
+            <dt><code>{k}</code></dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
-export function DangerSection({ count }: { count: number }) {
+const COVER_CLOSES_MS = 6000;
+
+/** Erase everything, behind a cover. The first press only lifts the cover; it
+ *  falls shut again if nothing happens. */
+export function EraseSection({ count }: { count: number }) {
   const router = useRouter();
-  const [armed, setArmed] = useState(false);
+  const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const run = () =>
+
+  useEffect(() => {
+    if (!open || pending) return;
+    const id = setTimeout(() => setOpen(false), COVER_CLOSES_MS);
+    return () => clearTimeout(id);
+  }, [open, pending]);
+
+  const erase = () =>
     start(async () => {
       await deleteAllSessionsAction();
-      setArmed(false);
+      setOpen(false);
       router.refresh();
     });
+
   return (
-    <section className="set-section set-danger">
-      <div className="set-head">
-        <h2>Delete recordings</h2>
-        <p>Permanently delete every recording stored on this server. This cannot be undone.</p>
-      </div>
-      {armed ? (
-        <div className="set-armed">
-          <span>Delete all {count.toLocaleString()} recordings?</span>
-          <button type="button" className="btn" disabled={pending} onClick={() => setArmed(false)}>
-            Keep recordings
-          </button>
-          <button type="button" className="btn btn-danger" disabled={pending} onClick={run}>
-            {pending ? 'Deleting…' : `Delete ${count.toLocaleString()}`}
-          </button>
-        </div>
-      ) : (
-        <button type="button" className="btn btn-danger" disabled={count === 0} onClick={() => setArmed(true)}>
-          Delete all recordings
+    <Section title="erase" note="removes every recording on this server. there is no way back.">
+      <div className="guard" data-open={open || undefined}>
+        <button type="button" className="key key-danger" disabled={!open || pending} onClick={erase}>
+          {pending ? 'erasing' : `erase all ${count.toLocaleString()}`}
         </button>
-      )}
-    </section>
+        <button
+          type="button"
+          className="guard-cover"
+          disabled={count === 0}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? 'close' : 'lift cover'}
+        </button>
+      </div>
+    </Section>
   );
 }

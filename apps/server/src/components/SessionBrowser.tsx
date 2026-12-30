@@ -1,46 +1,24 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import type { SessionRow, ProjectStat } from '@/lib/queries';
-import { ScopeSelector } from './scope-selector';
 import { deleteSessionsAction } from '@/app/actions';
+import { formatAge, formatDateTime, formatDuration, formatCount, formatEntryUrl } from '@/lib/format';
+import { readToken, setToken } from '@/lib/filter-token';
 import {
-  relativeTime,
-  formatDateTime,
-  formatDuration,
-  formatCount,
-  formatEntryUrl,
-} from '@/lib/format';
-import {
-  SearchIcon,
-  CloseIcon,
-  GlobeIcon,
-  ClockIcon,
-  LayersIcon,
-  AlertIcon,
-  MonitorIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  deviceIcon,
+  SearchIcon, CloseIcon, DesktopIcon, PhoneIcon, TabletIcon, ArrowLeftIcon, ArrowRightIcon, deviceIcon,
 } from './icons';
 import { DateRangeControl } from './DateRangeControl';
-import { readToken, setToken } from '@/lib/filter-token';
+import { ProjectKey } from './project-key';
+import { Mark } from './instrument/Mark';
 
 const DEVICES = [
-  { value: '', label: 'All', Icon: null },
-  { value: 'desktop', label: 'Desktop', Icon: MonitorIcon },
-  { value: 'mobile', label: 'Mobile', Icon: SmartphoneIcon },
-  { value: 'tablet', label: 'Tablet', Icon: TabletIcon },
+  { value: 'desktop', Icon: DesktopIcon },
+  { value: 'tablet', Icon: TabletIcon },
+  { value: 'mobile', Icon: PhoneIcon },
 ];
-
-// Filter state lives in the `?q=` string as `field:value` tokens (parsed
-// server-side by buildFilter). The hardware controls just read/write those
-// tokens, so the search field and the switches stay in sync for free. Project
-// scope is a faceplate control (see ScopeSelector), not a rail filter.
 
 interface Props {
   sessions: SessionRow[];
@@ -52,17 +30,13 @@ interface Props {
   projects: ProjectStat[];
 }
 
-/** Left rail: a hardware-style filter console over a scrolling tray of recording
- *  cards. Selecting a card is RSC navigation; filters serialize into `?q=`. */
-export function SessionBrowser({
-  sessions,
-  selectedId,
-  total,
-  query,
-  page,
-  pageSize,
-  projects,
-}: Props) {
+const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+
+/** The shelf: search and filter keys over a list of recordings. Choosing one is
+ *  RSC navigation. Filter state lives in the `?q=` string as `field:value` tokens
+ *  (parsed server-side by buildFilter), so the search field and the keys can never
+ *  disagree. */
+export function SessionBrowser({ sessions, selectedId, total, query, page, pageSize, projects }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [value, setValue] = useState(query);
@@ -71,9 +45,11 @@ export function SessionBrowser({
   const [armed, setArmed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Relative times read the clock, so they can't match between server render and
-  // client hydration. Stay null until mounted (the row's suppressHydrationWarning
-  // covers the first paint), then tick every 30s to keep "x ago" live.
+  // The filter can change from outside (palette, clear link, back button).
+  useEffect(() => setValue(query), [query]);
+
+  // Ages read the clock, so they can't match between server render and hydration.
+  // Stay null until mounted, then tick every 30s to keep them honest.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -81,7 +57,12 @@ export function SessionBrowser({
     return () => clearInterval(id);
   }, []);
 
-  // Clearing the selection disarms the delete confirm.
+  // Opening a recording is a page change; bring its label back into view after it.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    listRef.current?.querySelector('[data-loaded]')?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
   useEffect(() => {
     if (selected.size === 0) setArmed(false);
   }, [selected]);
@@ -99,297 +80,189 @@ export function SessionBrowser({
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  // Apply a new filter string. Stay on the current path so an open recording
-  // keeps playing while the tray re-filters around it.
+  // Stay on the current path so an open recording keeps playing while the shelf
+  // re-filters beside it.
   const apply = (q: string) => {
-    const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    const qs = params.toString();
-    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname));
+    setValue(q);
+    startTransition(() => router.push(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname));
   };
 
-  const setFilter = (k: string, v: string) => {
-    const next = setToken(value, k, v);
-    setValue(next);
-    apply(next);
-  };
+  const setFilter = (k: string, v: string) => apply(setToken(value, k, v));
 
-  const setRange = (v: string) => {
-    // Relative range and explicit dates are mutually exclusive.
-    let next = setToken(value, 'last', v);
-    next = setToken(setToken(next, 'after', ''), 'before', '');
-    setValue(next);
-    apply(next);
-  };
+  // A relative range and explicit dates are mutually exclusive.
+  const setRange = (v: string) =>
+    apply(setToken(setToken(setToken(value, 'last', v), 'after', ''), 'before', ''));
+  const setDates = (after: string, before: string) =>
+    apply(setToken(setToken(setToken(value, 'last', ''), 'after', after), 'before', before));
 
-  const setDates = (a: string, b: string) => {
-    // Picking explicit dates clears the relative preset.
-    let next = setToken(value, 'after', a);
-    next = setToken(next, 'before', b);
-    if (a || b) next = setToken(next, 'last', '');
-    setValue(next);
-    apply(next);
-  };
-
-  const range = readToken(value, 'last');
   const device = readToken(value, 'device');
   const errorsOnly = readToken(value, 'has') === 'error';
 
-  // Preserve the active filter when navigating to a card.
-  const cardHref = (id: string) => {
+  const withParams = (path: string, p: number) => {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
-    if (page > 1) params.set('page', String(page));
+    if (p > 1) params.set('page', String(p));
     const qs = params.toString();
-    return qs ? `/sessions/${id}?${qs}` : `/sessions/${id}`;
+    return qs ? `${path}?${qs}` : path;
   };
 
   const toggle = (id: string) =>
     setSelected((cur) => {
       const next = new Set(cur);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
 
-  // Two-stage: the Delete key arms (rail-foot turns danger-weak), Confirm runs.
-  // No native confirm() - the console handles its own destructive intent inline.
   const onDelete = () => {
     const ids = [...selected];
-    if (ids.length === 0) return;
     startTransition(async () => {
       await deleteSessionsAction(ids);
       setSelected(new Set());
-      setArmed(false);
-      router.refresh();
+      // The recording on the stage may be one of those just removed.
+      if (selectedId && ids.includes(selectedId)) router.push(withParams('/', page));
+      else router.refresh();
     });
   };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const offset = (page - 1) * pageSize;
-  const rangeStart = total === 0 ? 0 : offset + 1;
-  const rangeEnd = offset + sessions.length;
-  const selectedLabel = `${selected.size} ${selected.size === 1 ? 'recording' : 'recordings'}`;
-
-  const pageHref = (p: number) => {
-    const params = new URLSearchParams();
-    if (query) params.set('q', query);
-    params.set('page', String(p));
-    return `${pathname}?${params.toString()}`;
-  };
-
-  const armedFoot = (
-    <>
-      <span className="where">Delete {selectedLabel}? Can&rsquo;t be undone.</span>
-      <div className="foot-actions">
-        <button type="button" className="btn" disabled={pending} onClick={() => setArmed(false)}>
-          Keep
-        </button>
-        <button type="button" className="btn btn-danger" disabled={pending} onClick={onDelete}>
-          {pending ? 'Deleting…' : `Delete ${selected.size}`}
-        </button>
-      </div>
-    </>
-  );
-
-  const selectFoot = (
-    <>
-      <span className="where">{selectedLabel} selected</span>
-      <button type="button" className="btn foot-del" onClick={() => setArmed(true)}>
-        Delete
-      </button>
-    </>
-  );
-
-  const pagerFoot = (
-    <>
-      <span className="where">
-        {rangeStart}–{rangeEnd} of {total.toLocaleString()}
-      </span>
-      {totalPages > 1 ? (
-        <div className="pager">
-          <Link
-            href={pageHref(page - 1)}
-            className="pg"
-            aria-label="Previous page"
-            aria-disabled={page <= 1}
-            tabIndex={page <= 1 ? -1 : undefined}
-          >
-            <ChevronLeftIcon size={14} />
-          </Link>
-          <Link
-            href={pageHref(page + 1)}
-            className="pg"
-            aria-label="Next page"
-            aria-disabled={page >= totalPages}
-            tabIndex={page >= totalPages ? -1 : undefined}
-          >
-            <ChevronRightIcon size={14} />
-          </Link>
-        </div>
-      ) : null}
-    </>
-  );
-
-  let footContent: ReactNode = pagerFoot;
-  if (selected.size > 0) footContent = armed ? armedFoot : selectFoot;
+  const first = (page - 1) * pageSize + 1;
+  const longest = Math.max(1, ...sessions.map((s) => s.duration_ms ?? 0));
 
   return (
-    <aside className="workspace-rail" aria-label="Session browser">
-      <p className="sr-only" role="status" aria-live="polite">
-        {total.toLocaleString()} {total === 1 ? 'session' : 'sessions'}
-        {query ? ' match your filter' : ''}
-      </p>
-      <div className="filters">
-        <div className="filter-module">
-          <form
-            className="search-well"
-            onSubmit={(e) => {
-              e.preventDefault();
-              apply(value.trim());
-            }}
-          >
-            <span className="search-ico">
-              <SearchIcon size={15} />
-            </span>
-            <input
-              type="search"
-              className="input"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Search URL or ID - try device:mobile"
-              aria-label="Search sessions"
-            />
-            {value ? (
-              <button
-                type="button"
-                className="clear"
-                aria-label="Clear search"
-                onClick={() => {
-                  setValue('');
-                  apply('');
-                }}
-              >
-                <CloseIcon size={14} />
-              </button>
-            ) : null}
-          </form>
-        </div>
+    <aside className="well shelf" aria-label="recordings" data-pending={pending || undefined}>
+      <p className="sr-only" role="status">{plural(total, 'recording')}{query ? ' match' : ''}</p>
 
-        <div className="filter-module">
-          <span className="label">Recorded</span>
+      <div className="shelf-filters">
+        <form className="slot" onSubmit={(e) => { e.preventDefault(); apply(value.trim()); }}>
+          <SearchIcon />
+          <input
+            ref={searchRef}
+            type="search"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="find a page or id"
+            title="also takes pages:>3, dur:<10s, events:>=100"
+            aria-label="find a recording"
+          />
+          {value ? (
+            <button type="button" aria-label="clear search" onClick={() => apply('')}><CloseIcon size={12} /></button>
+          ) : <kbd>/</kbd>}
+        </form>
+
+        <div className="key-row shelf-keys">
           <DateRangeControl
-            range={range}
+            range={readToken(value, 'last')}
             after={readToken(value, 'after')}
             before={readToken(value, 'before')}
             onPreset={setRange}
             onDates={setDates}
           />
-        </div>
-
-        <div className="filter-module">
-          <span className="label">Device</span>
-          <div className="segmented" role="group" aria-label="Device type">
-            {DEVICES.map((d) => (
-              <button
-                key={d.value || 'all'}
-                type="button"
-                className={`seg${d.Icon ? ' seg-icon' : ''}`}
-                aria-pressed={device === d.value}
-                aria-label={d.label}
-                title={d.label}
-                onClick={() => setFilter('device', d.value)}
-              >
-                {d.Icon ? <d.Icon size={15} /> : d.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="chip-row">
+          {DEVICES.map(({ value: v, Icon }) => (
+            <button
+              key={v}
+              type="button"
+              className="key"
+              aria-pressed={device === v}
+              aria-label={`only ${v}`}
+              title={`only ${v}`}
+              onClick={() => setFilter('device', device === v ? '' : v)}
+            >
+              <Icon />
+            </button>
+          ))}
           <button
             type="button"
-            className="chip"
+            className="key"
             aria-pressed={errorsOnly}
+            aria-label="only with errors"
+            title="only with errors"
             onClick={() => setFilter('has', errorsOnly ? '' : 'error')}
           >
-            <span className="chip-led" aria-hidden="true" />
-            Errors only
+            <Mark shape="circle" tone="red" size={12} />
           </button>
-          <ScopeSelector projects={projects} />
         </div>
+        <ProjectKey projects={projects} active={readToken(value, 'project')} onPick={(id) => setFilter('project', id)} />
       </div>
 
-      <div className={`rail-list scroll${selected.size > 0 ? ' is-selecting' : ''}`}>
+      <div ref={listRef} className="plate shelf-list" data-selecting={selected.size > 0 || undefined}>
         {sessions.length === 0 ? (
-          <div className="rail-empty">
-            <span className="label">{query ? 'No sessions found' : 'No recordings yet'}</span>
-            <p>{query ? 'Change or clear the filter to see more recordings.' : 'Install the snippet, then reload this page after a session records.'}</p>
-          </div>
+          <p className="shelf-empty">{query ? 'nothing on the shelf matches.' : 'the shelf is empty.'}</p>
+        ) : null}
+        {sessions.map((s) => {
+          const { host, path } = formatEntryUrl(s.url);
+          const Device = deviceIcon(s.device_type);
+          const on = selectedId === s.id;
+          return (
+            <div key={s.id} className="label" data-loaded={on || undefined} data-picked={selected.has(s.id) || undefined}>
+              <span className="label-pick">
+                <Device />
+                <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`select ${s.id.slice(0, 8)}`} />
+              </span>
+              <Link
+                href={withParams(`/sessions/${s.id}`, page)}
+                aria-current={on ? 'true' : undefined}
+                // Already loaded: don't navigate, it would rebuild the replay.
+                onClick={(e) => { if (on) e.preventDefault(); }}
+              >
+                <span className="label-path" title={s.url}>{path}</span>
+                <span className="label-age" title={now === null ? undefined : formatDateTime(s.started_at)} suppressHydrationWarning>
+                  {formatAge(s.started_at, now ?? undefined)}
+                </span>
+                <span className="label-host">{host || s.id.slice(0, 8)}</span>
+                <span className="label-faults">
+                  {s.error_count > 0 ? (
+                    <span title={plural(s.error_count, 'error')}>
+                      {formatCount(s.error_count)} <Mark shape="circle" tone="red" size={8} />
+                      <span className="sr-only">{s.error_count === 1 ? 'error' : 'errors'}</span>
+                    </span>
+                  ) : null}
+                </span>
+                {/* Length of the line = length of the recording, against the longest here. */}
+                <span className="label-length" title={`${plural(s.page_count, 'page')}, ${plural(s.event_count, 'event')}`}>
+                  <i style={{ '--part': (s.duration_ms ?? 0) / longest } as React.CSSProperties} />
+                  {formatDuration(s.duration_ms)}
+                </span>
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="plate shelf-foot">
+        {selected.size > 0 ? (
+          <>
+            <span>{armed ? 'gone for good?' : `${selected.size} selected`}</span>
+            {armed ? (
+              <>
+                <button type="button" className="text-key" disabled={pending} onClick={() => setArmed(false)}>keep</button>
+                <button type="button" className="text-key is-danger" disabled={pending} onClick={onDelete}>
+                  {pending ? 'erasing' : `erase ${selected.size}`}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="text-key" onClick={() => setSelected(new Set())}>clear</button>
+                <button type="button" className="text-key" onClick={() => setArmed(true)}>erase</button>
+              </>
+            )}
+          </>
         ) : (
-          sessions.map((s) => {
-            const { host, path } = formatEntryUrl(s.url);
-            const Dev = deviceIcon(s.device_type);
-            return (
-              <div key={s.id} className="s-card-wrap">
-                <input
-                  type="checkbox"
-                  className="s-check"
-                  checked={selected.has(s.id)}
-                  onChange={() => toggle(s.id)}
-                  aria-label={`Select session ${s.id.slice(0, 8)}`}
-                />
-                <Link
-                  href={cardHref(s.id)}
-                  className={`s-card${selectedId === s.id ? ' is-selected' : ''}`}
-                  aria-current={selectedId === s.id ? 'true' : undefined}
-                  // Already open - don't re-navigate (avoids a needless rebuild).
-                  onClick={(e) => { if (selectedId === s.id) e.preventDefault(); }}
-                >
-                  <div className="s-top">
-                    <span className="s-id">{s.id.slice(0, 8)}</span>
-                    <span
-                      className="s-when"
-                      title={now === null ? undefined : formatDateTime(s.started_at)}
-                      suppressHydrationWarning
-                    >
-                      {relativeTime(s.started_at, now ?? undefined)}
-                    </span>
-                  </div>
-                  <div className="s-url">
-                    <GlobeIcon size={12} />
-                    <span>
-                      {host ? <span className="host">{host}</span> : null}
-                      {path}
-                    </span>
-                  </div>
-                  <div className="s-facts">
-                    <span className="fact">
-                      <ClockIcon size={11} />
-                      {formatDuration(s.duration_ms)}
-                    </span>
-                    <span className="fact">
-                      <LayersIcon size={11} />
-                      {formatCount(s.event_count)}
-                    </span>
-                    <span className="fact">{s.page_count}p</span>
-                    <span className="spacer" />
-                    {s.error_count > 0 ? (
-                      <span className="s-flag is-error" title={`${s.error_count} error${s.error_count === 1 ? '' : 's'}`}>
-                        <AlertIcon size={11} />
-                        {s.error_count}
-                      </span>
-                    ) : null}
-                    <Dev size={13} aria-hidden="true" />
-                  </div>
-                </Link>
-              </div>
-            );
-          })
+          <>
+            <span>{total === 0 ? 'none' : `${first} to ${first + sessions.length - 1} of ${total.toLocaleString()}`}</span>
+            {totalPages > 1 ? (
+              <>
+                <PageLink href={withParams(pathname, page - 1)} label="previous page" off={page <= 1}><ArrowLeftIcon /></PageLink>
+                <PageLink href={withParams(pathname, page + 1)} label="next page" off={page >= totalPages}><ArrowRightIcon /></PageLink>
+              </>
+            ) : null}
+          </>
         )}
       </div>
-
-      <div className={`rail-foot${armed ? ' is-armed' : ''}`}>{footContent}</div>
     </aside>
   );
+}
+
+function PageLink({ href, label, off, children }: { href: string; label: string; off: boolean; children: React.ReactNode }) {
+  if (off) return <span className="text-key" aria-disabled="true">{children}</span>;
+  return <Link href={href} className="text-key" aria-label={label}>{children}</Link>;
 }

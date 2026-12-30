@@ -27,31 +27,18 @@ const SERVER_ROWS: Row[] = [
 
 function Table({ caption, rows }: { caption: string; rows: Row[] }) {
   return (
-    <div className="tr-raise my-5 overflow-hidden rounded-[var(--radius)]">
-      <div className="tr-label border-b border-[var(--line)] bg-[var(--panel)] px-4 py-2">
-        {caption}
-      </div>
-      <table className="w-full border-collapse text-[0.86rem]">
-        <tbody>
-          {rows.map((r, i) => (
-            <tr
-              key={r.name}
-              className={i % 2 ? 'bg-[var(--desk)]/40' : undefined}
-            >
-              <td className="whitespace-nowrap border-t border-[var(--line)] px-4 py-2.5 font-mono text-[var(--ink)]">
-                {r.name}
-              </td>
-              <td className="whitespace-nowrap border-t border-[var(--line)] px-4 py-2.5 font-mono tabular-nums text-[var(--accent-ink)]">
-                {r.value}
-              </td>
-              <td className="border-t border-[var(--line)] px-4 py-2.5 text-[var(--muted)]">
-                {r.note}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table>
+      <caption>{caption}</caption>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name}>
+            <th scope="row"><code>{r.name}</code></th>
+            <td>{r.value}</td>
+            <td>{r.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -63,8 +50,8 @@ export function TinyReplayLimitsTable({
 }) {
   return (
     <>
-      {scope !== 'server' && <Table caption="SDK · recording" rows={SDK_ROWS} />}
-      {scope !== 'sdk' && <Table caption="Server · ingest" rows={SERVER_ROWS} />}
+      {scope !== 'server' && <Table caption="recorder" rows={SDK_ROWS} />}
+      {scope !== 'sdk' && <Table caption="server" rows={SERVER_ROWS} />}
     </>
   );
 }

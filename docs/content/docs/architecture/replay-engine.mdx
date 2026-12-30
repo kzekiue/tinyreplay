@@ -1,6 +1,6 @@
 ---
 title: Replay Engine
-description: How stored batches become a scrubable session, a timeline, and panels.
+description: How stored batches become a scrubable session, a tape, and a log.
 ---
 
 Replay is a pure transform followed by rrweb playback. The server reassembles a
@@ -21,7 +21,7 @@ test identically. It produces three things:
 ```ts
 interface ParsedReplay {
   meta: ReplayMeta        // start/end, totalTime, viewport, replayable
-  entries: ReplayEntry[]  // timeline markers + panel rows
+  entries: ReplayEntry[]  // tape marks + log rows
   events: unknown[]       // cleaned stream to feed the Replayer
 }
 ```
@@ -29,7 +29,7 @@ interface ParsedReplay {
 ### Derived entries
 
 Each entry carries `t`, the millisecond offset from session start, which maps
-directly onto the timeline:
+directly onto the tape:
 
 | Kind        | Source                                                            |
 | ----------- | ---------------------------------------------------------------- |
@@ -58,10 +58,8 @@ a full snapshot** - rrweb needs both to reconstruct anything.
 ## Playback
 
 The cleaned `events` array is handed to rrweb's `Replayer`, which renders the
-session onto the replay stage. The timeline and side panels are driven by
-`entries`; scrubbing seeks the `Replayer` to the matching offset.
+session onto the replay stage. The tape and the log are driven by
+`entries`; turning the reel seeks the `Replayer` to the matching offset.
 
-<Callout type="ok" title="The stage is the hero">
-  On the replay screen the viewport is the focus; the timeline and panels
-  recede. Everything in the engine serves that one view.
-</Callout>
+Playback never replays recorded focus. If it did, the replay would take keyboard
+focus from the dashboard and its shortcuts would stop working.

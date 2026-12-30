@@ -8,6 +8,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <DocsLayout
       tree={source.pageTree}
       {...baseOptions}
+      themeSwitch={{ mode: 'light-dark-system' }}
       sidebar={{
         defaultOpenLevel: 1,
         collapsible: true,

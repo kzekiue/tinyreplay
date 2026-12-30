@@ -2,18 +2,11 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  SearchIcon,
-  KeyboardIcon,
-  SunIcon,
-  MoonIcon,
-  MonitorIcon,
-  AlertIcon,
-  GlobeIcon,
-} from './icons';
-import { SHORTCUTS } from './player/shortcuts-and-speed';
+import { SearchIcon, SunIcon, MoonIcon, AutoIcon, SettingsIcon } from './icons';
+import { Mark } from './instrument/Mark';
+import { SHORTCUTS } from './player/controls';
 import { applyTheme } from '@/lib/theme';
-import { relativeTime, formatEntryUrl } from '@/lib/format';
+import { formatAge, formatEntryUrl } from '@/lib/format';
 import type { ProjectStat } from '@/lib/queries';
 
 interface SessionHit {
@@ -32,19 +25,17 @@ interface Command {
 }
 
 const GLOBAL_KEYS = [
-  { keys: '⌘ K', label: 'Open command palette' },
-  { keys: '/', label: 'Search sessions' },
-  { keys: '?', label: 'Keyboard shortcuts' },
+  { keys: '⌘ k', label: 'find anything' },
+  { keys: '/', label: 'find a recording' },
+  { keys: '?', label: 'this list' },
 ];
 
-/** Global command palette + jump-to-session typeahead. Owns the faceplate ⌘K
- *  trigger and a native <dialog> (top layer, focus-trapped, Esc + backdrop
- *  close, focus restored to the trigger on close). */
-export function CommandPalette({
-  projects = [],
-}: {
-  projects?: ProjectStat[];
-}) {
+const TYPEAHEAD_MS = 150;
+
+/** Find: commands and recordings in one list. Owns the faceplate key and a native
+ *  <dialog> (top layer, focus-trapped, escape and backdrop close, focus restored
+ *  to the key on close). */
+export function CommandPalette({ projects }: { projects: ProjectStat[] }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -57,7 +48,7 @@ export function CommandPalette({
 
   const close = useCallback(() => dialogRef.current?.close(), []);
 
-  const openPalette = useCallback((v: 'commands' | 'help' = 'commands') => {
+  const openPalette = useCallback((v: 'commands' | 'help') => {
     setView(v);
     setQ('');
     setHits([]);
@@ -70,17 +61,16 @@ export function CommandPalette({
   // Global hotkeys: ⌘/Ctrl-K anywhere; ? when not typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openPalette('commands');
         return;
       }
-      if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
-        const t = e.target as HTMLElement | null;
-        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-        e.preventDefault();
-        openPalette('help');
-      }
+      if (e.key !== '?' || e.metaKey || e.ctrlKey) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return;
+      e.preventDefault();
+      openPalette('help');
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -90,7 +80,7 @@ export function CommandPalette({
     if (open && view === 'commands') inputRef.current?.focus();
   }, [open, view]);
 
-  // Session typeahead, debounced and abortable.
+  // Recording typeahead, debounced and abortable.
   useEffect(() => {
     if (!open || view !== 'commands' || !q.trim()) {
       setHits([]);
@@ -99,15 +89,12 @@ export function CommandPalette({
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/sessions?q=${encodeURIComponent(q.trim())}`, {
-          signal: ctrl.signal,
-          cache: 'no-store',
-        });
+        const r = await fetch(`/api/sessions?q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal, cache: 'no-store' });
         if (r.ok) setHits((await r.json()).sessions ?? []);
       } catch {
         /* aborted */
       }
-    }, 150);
+    }, TYPEAHEAD_MS);
     return () => {
       clearTimeout(id);
       ctrl.abort();
@@ -115,43 +102,31 @@ export function CommandPalette({
   }, [q, open, view]);
 
   const commands: Command[] = useMemo(() => {
-    // Only offer scope jumps when there's more than one project to pick between.
     const named = projects.filter((p) => p.id);
-    const scopeCmds: Command[] =
-      named.length > 1
-        ? [
-            { id: 'scope-all', label: 'Scope: All projects', icon: <GlobeIcon size={15} />, run: () => router.push('/') },
-            ...named.map((p) => ({
-              id: `scope-${p.id}`,
-              label: `Scope: ${p.id}`,
-              icon: <GlobeIcon size={15} />,
-              run: () => router.push(`/?q=project:${encodeURIComponent(p.id)}`),
-            })),
-          ]
-        : [];
+    const scopes: Command[] = named.length < 2 ? [] : named.map((p) => ({
+      id: `project-${p.id}`,
+      label: `project ${p.id}`,
+      run: () => router.push(`/?q=project:${encodeURIComponent(p.id)}`),
+    }));
     return [
-      ...scopeCmds,
-      { id: 'theme-system', label: 'Theme: System', icon: <MonitorIcon size={15} />, run: () => applyTheme('system') },
-      { id: 'theme-light', label: 'Theme: Light', icon: <SunIcon size={15} />, run: () => applyTheme('light') },
-      { id: 'theme-dark', label: 'Theme: Dark', icon: <MoonIcon size={15} />, run: () => applyTheme('dark') },
-      { id: 'errors', label: 'Show sessions with errors', icon: <AlertIcon size={15} />, run: () => router.push('/?q=has%3Aerror') },
-      { id: 'clear', label: 'Clear filters', run: () => router.push('/') },
-      { id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', icon: <KeyboardIcon size={15} />, run: () => setView('help') },
+      { id: 'all', label: 'all recordings', run: () => router.push('/') },
+      { id: 'errors', label: 'recordings with errors', icon: <Mark shape="circle" tone="red" />, run: () => router.push('/?q=has%3Aerror') },
+      ...scopes,
+      { id: 'light', label: 'light', icon: <SunIcon />, run: () => applyTheme('light') },
+      { id: 'dark', label: 'dark', icon: <MoonIcon />, run: () => applyTheme('dark') },
+      { id: 'auto', label: 'auto light and dark', icon: <AutoIcon />, run: () => applyTheme('system') },
+      { id: 'settings', label: 'settings', icon: <SettingsIcon />, run: () => router.push('/settings') },
+      { id: 'help', label: 'keyboard', hint: '?', run: () => setView('help') },
     ];
   }, [router, projects]);
 
-  const shownCmds = useMemo(() => {
+  const items = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? commands.filter((c) => c.label.toLowerCase().includes(s)) : commands;
-  }, [commands, q]);
-
-  const items = useMemo(
-    () => [
-      ...shownCmds.map((c) => ({ kind: 'cmd' as const, c })),
+    return [
+      ...commands.filter((c) => c.label.toLowerCase().includes(s)).map((c) => ({ kind: 'cmd' as const, c })),
       ...hits.map((h) => ({ kind: 'session' as const, h })),
-    ],
-    [shownCmds, hits],
-  );
+    ];
+  }, [commands, hits, q]);
 
   useEffect(() => setActive(0), [q, hits.length]);
 
@@ -159,11 +134,7 @@ export function CommandPalette({
     const it = items[i];
     if (!it) return;
     if (it.kind === 'cmd') {
-      if (it.c.id === 'shortcuts') {
-        setView('help');
-        return;
-      }
-      close();
+      if (it.c.id !== 'help') close();
       it.c.run();
     } else {
       close();
@@ -171,51 +142,42 @@ export function CommandPalette({
     }
   };
 
+  const move = (to: number) => {
+    const i = Math.max(0, Math.min(items.length - 1, to));
+    setActive(i);
+    document.getElementById(`${listId}-${i}`)?.scrollIntoView({ block: 'nearest' });
+  };
+
   const onKeyNav = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActive((a) => Math.min(items.length - 1, a + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((a) => Math.max(0, a - 1));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      activate(active);
-    }
+    if (e.key === 'ArrowDown') move(active + 1);
+    else if (e.key === 'ArrowUp') move(active - 1);
+    else if (e.key === 'Enter') activate(active);
+    else return;
+    e.preventDefault();
   };
 
   return (
     <>
-      <button
-        type="button"
-        className="fp-kbd"
-        onClick={() => openPalette('commands')}
-        aria-label="Open command palette"
-        aria-keyshortcuts="Meta+K Control+K"
-      >
-        <span aria-hidden="true">⌘K</span>
+      <button type="button" className="key find-key" onClick={() => openPalette('commands')} aria-label="find" aria-keyshortcuts="Meta+K Control+K">
+        <SearchIcon />
+        <span>find</span>
+        <kbd>⌘k</kbd>
       </button>
 
       <dialog
         ref={dialogRef}
-        className="cmd"
-        aria-label="Command palette"
-        onClose={() => {
-          setOpen(false);
-          setView('commands');
-        }}
-        onClick={(e) => {
-          if (e.target === dialogRef.current) close();
-        }}
+        className="palette"
+        aria-label={view === 'help' ? 'keyboard' : 'find'}
+        onClose={() => setOpen(false)}
+        onClick={(e) => { if (e.target === dialogRef.current) close(); }}
       >
         {view === 'commands' ? (
-          <div className="cmd-body">
-            <div className="cmd-search">
-              <SearchIcon size={16} />
+          <div className="palette-body">
+            <div className="slot">
+              <SearchIcon />
               <input
                 ref={inputRef}
-                className="cmd-input"
-                placeholder="Search commands or recordings…"
+                placeholder="find a recording, or a setting"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={onKeyNav}
@@ -223,85 +185,60 @@ export function CommandPalette({
                 aria-expanded="true"
                 aria-controls={listId}
                 aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
-                aria-label="Search commands or recordings"
+                aria-label="find"
                 autoComplete="off"
               />
+              <kbd>esc</kbd>
             </div>
-            <ul className="cmd-list" id={listId} role="listbox" aria-label="Results">
-              {items.length === 0 ? (
-                <li className="cmd-empty">No commands or recordings found</li>
-              ) : (
-                items.map((it, i) => {
-                  const url = it.kind === 'session' ? formatEntryUrl(it.h.url) : null;
-                  return (
-                    <li
-                      key={it.kind === 'cmd' ? it.c.id : it.h.id}
-                      id={`${listId}-${i}`}
-                      role="option"
-                      aria-selected={i === active}
-                      className={`cmd-item${i === active ? ' is-active' : ''}`}
-                      onMouseMove={() => setActive(i)}
-                      onClick={() => activate(i)}
-                    >
-                      {it.kind === 'cmd' ? (
-                        <>
-                          <span className="cmd-ico">{it.c.icon}</span>
-                          <span className="cmd-label">{it.c.label}</span>
-                          {it.c.hint ? <kbd className="kbd">{it.c.hint}</kbd> : null}
-                        </>
-                      ) : (
-                        <>
-                          <span className="cmd-ico">
-                            {it.h.error_count > 0 ? <AlertIcon size={15} className="t-error" /> : <GlobeIcon size={15} />}
-                          </span>
-                          <span className="cmd-label">
-                            <span className="cmd-sid mono">{it.h.id.slice(0, 8)}</span>
-                            <span className="cmd-surl">
-                              {url?.host}
-                              {url?.path}
-                            </span>
-                          </span>
-                          <span className="cmd-when">{relativeTime(it.h.started_at)}</span>
-                        </>
-                      )}
-                    </li>
-                  );
-                })
-              )}
+            <ul className="plate" id={listId} role="listbox" aria-label="results">
+              {items.length === 0 ? <li className="palette-empty">nothing by that name.</li> : null}
+              {items.map((it, i) => {
+                const url = it.kind === 'session' ? formatEntryUrl(it.h.url) : null;
+                return (
+                  <li
+                    key={it.kind === 'cmd' ? it.c.id : it.h.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    onMouseMove={() => setActive(i)}
+                    onClick={() => activate(i)}
+                  >
+                    {it.kind === 'cmd' ? (
+                      <>
+                        <span className="palette-icon">{it.c.icon}</span>
+                        <span className="truncate">{it.c.label}</span>
+                        {it.c.hint ? <kbd>{it.c.hint}</kbd> : null}
+                      </>
+                    ) : (
+                      <>
+                        <span className="palette-icon">{it.h.error_count > 0 ? <Mark shape="circle" tone="red" /> : null}</span>
+                        <span className="truncate">{url?.path} <small>{url?.host}</small></span>
+                        <small>{formatAge(it.h.started_at)}</small>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : (
-          <div className="cmd-body">
-            <div className="cmd-help-head">
-              <span className="label">Keyboard shortcuts</span>
-              <button type="button" className="btn btn-ghost" onClick={() => setView('commands')}>
-                Back
-              </button>
+          <div className="palette-body">
+            <div className="plate palette-keys">
+              {[{ title: 'anywhere', keys: GLOBAL_KEYS }, { title: 'with a recording loaded', keys: SHORTCUTS }].map((g) => (
+                <section key={g.title}>
+                  <h2>{g.title}</h2>
+                  <dl>
+                    {g.keys.map((s) => (
+                      <div key={s.label}>
+                        <dt><kbd>{s.keys}</kbd></dt>
+                        <dd>{s.label}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
             </div>
-            <div className="cmd-help">
-              <section>
-                <h3 className="label">Global</h3>
-                <ul>
-                  {GLOBAL_KEYS.map((s) => (
-                    <li key={s.label}>
-                      <span>{s.label}</span>
-                      <kbd className="kbd">{s.keys}</kbd>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <h3 className="label">Player</h3>
-                <ul>
-                  {SHORTCUTS.map((s) => (
-                    <li key={s.label}>
-                      <span>{s.label}</span>
-                      <kbd className="kbd">{s.keys}</kbd>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
+            <button type="button" className="key" onClick={close}>close</button>
           </div>
         )}
       </dialog>

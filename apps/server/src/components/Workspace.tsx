@@ -1,21 +1,18 @@
 import type { ReactNode } from 'react';
-import {
-  searchSessions,
-  countSearchSessions,
-  countSessions,
-  listProjectStats,
-} from '@/lib/queries';
+import { cookies } from 'next/headers';
+import { searchSessions, countSearchSessions, countSessions, listActivity, listProjectStats } from '@/lib/queries';
+import { ZONE_COOKIE, knownZone } from '@/lib/zone';
 import { AppHeader } from './app-header';
 import { SessionBrowser } from './SessionBrowser';
 import { BenchState, type BenchKind } from './bench-state';
 
 export const PAGE_SIZE = 50;
+/** One day more than the display shows, so no time zone loses its first row. */
+const ACTIVITY_MS = 15 * 86_400_000;
 
-/** The unified console shell: faceplate, persistent session browser, and a main
- *  bench. With no recording selected the bench shows one of the BenchState
- *  cases (first-run / idle / no-results); a selected recording renders into
- *  `children`. */
-export function Workspace({
+/** The whole instrument: faceplate on top, shelf on the left, and either a loaded
+ *  recording (`children`) or an idle stage and deck. */
+export async function Workspace({
   q = '',
   page = 1,
   selectedId,
@@ -28,34 +25,21 @@ export function Workspace({
 }) {
   const query = q.trim();
   const current = Math.max(1, page);
-  const offset = (current - 1) * PAGE_SIZE;
 
-  const total = countSearchSessions(query);
-  const sessions = searchSessions(query, PAGE_SIZE, offset);
-  const projects = listProjectStats();
-  const isEmpty = countSessions() === 0; // store empty ⇒ no recordings at all
+  const zone = knownZone((await cookies()).get(ZONE_COOKIE)?.value);
+  const total = countSearchSessions(query, zone);
+  const sessions = searchSessions(query, PAGE_SIZE, (current - 1) * PAGE_SIZE, zone);
 
-  // first-run when the store is empty; no-results when a filter matches nothing;
-  // otherwise the idle "no signal" bench.
-  let benchKind: BenchKind = 'idle';
-  if (isEmpty) benchKind = 'first-run';
-  else if (total === 0 && query) benchKind = 'no-results';
+  let bench: BenchKind = 'idle';
+  if (countSessions() === 0) bench = 'first-run';
+  else if (total === 0) bench = 'no-results';
 
-  const HEAD_META: Record<BenchKind, string> = {
-    'first-run': 'No recordings yet',
-    'no-results': 'No sessions match this filter',
-    idle: 'Select a recording',
-  };
-  const headMeta = HEAD_META[benchKind];
+  const slots = bench === 'idle' && !children ? listActivity(Date.now() - ACTIVITY_MS) : [];
 
   return (
-    <div
-      className={`workspace${selectedId ? ' has-selection' : ''}${
-        benchKind === 'first-run' ? ' show-bench' : ''
-      }`}
-    >
-      <AppHeader />
-      <div className="workspace-body">
+    <div className="chassis" data-view={selectedId ? 'player' : bench}>
+      <div className="bed">
+        <AppHeader />
         <SessionBrowser
           sessions={sessions}
           selectedId={selectedId}
@@ -63,20 +47,9 @@ export function Workspace({
           query={query}
           page={current}
           pageSize={PAGE_SIZE}
-          projects={projects}
+          projects={listProjectStats()}
         />
-        <main className="workspace-main">
-          {children ?? (
-            <>
-              <div className="main-head">
-                <span className="meta">{headMeta}</span>
-              </div>
-              <div className="main-body">
-                <BenchState kind={benchKind} />
-              </div>
-            </>
-          )}
-        </main>
+        <main>{children ?? <BenchState kind={bench} latestId={sessions[0]?.id} slots={slots} />}</main>
       </div>
     </div>
   );

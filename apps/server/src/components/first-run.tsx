@@ -2,52 +2,33 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CopyButton } from './CopyButton';
+import { CopyKey } from './copy-key';
 import { SDK_SNIPPET } from '@/lib/snippet';
 
-/** First-run onboarding: setup steps beside the copyable SDK snippet, with a
- *  live "waiting for first recording" footer. No count endpoint - the SDK
- *  flushes ~every 5s, so we re-pull the RSC on the same cadence; the instant a
+const POLL_MS = 5000;
+
+/** First run: the snippet, and an instrument that is already listening. The SDK
+ *  flushes about every 5s, so the page re-pulls on the same beat; the moment a
  *  session lands, Workspace re-renders out of first-run and this unmounts. */
 export function FirstRun() {
   const router = useRouter();
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), 5000);
+    const id = setInterval(() => router.refresh(), POLL_MS);
     return () => clearInterval(id);
   }, [router]);
 
   return (
-    <div className="empty">
-      <div className="empty-grid">
-        <div>
-          <h2>Ready to record</h2>
-          <p className="empty-lead">
-            No sessions yet. Drop the snippet into any site, interact with the page, and
-            recordings land here automatically.
-          </p>
-          <ol className="steps">
-            <li>Add the SDK snippet to your site.</li>
-            <li>Click, type, and navigate as a user would.</li>
-            <li>Sessions flush every ~5s - then replay them here.</li>
-          </ol>
+    <div className="first-run">
+      <h1>ready to record</h1>
+      <p>put this in the page you want to watch, then use the page. the recording shows up on the shelf by itself.</p>
+      <div className="code">
+        <div className="code-head">
+          <span>index.html</span>
+          <CopyKey value={SDK_SNIPPET} />
         </div>
-
-        <div className="snippet">
-          <div className="snippet-head">
-            index.html
-            <CopyButton value={SDK_SNIPPET} label="Copy snippet" />
-          </div>
-          <pre className="scroll">
-            <code>{SDK_SNIPPET}</code>
-          </pre>
-          <p className="snippet-note">The bundle is served from this server - no CDN, no external calls.</p>
-        </div>
+        <pre><code>{SDK_SNIPPET}</code></pre>
       </div>
-
-      <div className="waiting" role="status">
-        <span className="lamp is-rec" aria-hidden="true" />
-        Listening for sessions - this view updates on its own.
-      </div>
+      <p className="listening" role="status"><i aria-hidden="true" /> listening</p>
     </div>
   );
 }

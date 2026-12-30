@@ -10,6 +10,7 @@ import {
   countSearchSessions,
   deleteSessions,
   listProjects,
+  listActivity,
   __test,
 } from './queries';
 
@@ -34,6 +35,9 @@ describe('buildFilter', () => {
       where: 'started_at < ?',
       params: [Date.parse('2026-06-10') + 86_400_000],
     });
+  });
+  it('a named day starts at midnight where the reader is', () => {
+    expect(__test.buildFilter('after:2026-06-01', 0, 'Asia/Kolkata').params).toEqual([Date.parse('2026-05-31T18:30:00Z')]);
   });
   it('relative range: last:Nd/h/m → started_at >= now - window', () => {
     const now = 1_000_000_000_000;
@@ -166,6 +170,14 @@ describe('queries', () => {
 
     expect(getSession(SID_A)).toMatchObject({ event_count: 3, page_count: 2, error_count: 1 });
     expect(getSessionEvents(SID_A)).toHaveLength(3);
+  });
+
+  it('counts activity per quarter hour, from a given time', () => {
+    const quarter = 900_000;
+    seedSession(SID_A, quarter * 4 + 5);
+    seedSession(SID_B, quarter * 4 + 900);
+    expect(listActivity(0)).toEqual([{ at: quarter * 4, count: 2, errors: 0 }]);
+    expect(listActivity(quarter * 5)).toEqual([]);
   });
 
   it('propagates a non-idempotency constraint failure', () => {

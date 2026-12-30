@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { siteConfig } from '@/lib/site-config';
 
-// Same pairing as the dashboard: one sans for chrome, one mono for data + code.
+// Same pairing as the dashboard: one sans for everything, mono only for code.
 const geist = Geist({
   subsets: ['latin'],
   variable: '--font-geist',
@@ -21,8 +21,8 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
-    default: 'TinyReplay - Self-hosted session replay',
-    template: '%s · TinyReplay',
+    default: 'tinyreplay, self-hosted session replay',
+    template: '%s, tinyreplay',
   },
   description:
     'Small self-hosted session replay. Records browser sessions, stores them in SQLite, and replays them on your own server.',
@@ -36,16 +36,16 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: 'website',
-    siteName: 'TinyReplay',
+    siteName: 'tinyreplay',
     url: siteConfig.siteUrl,
-    title: 'TinyReplay - Self-hosted session replay',
+    title: 'tinyreplay, self-hosted session replay',
     description:
       'Records browser sessions, stores them in SQLite, and replays them on your own server.',
     images: ['/og'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TinyReplay - Self-hosted session replay',
+    title: 'tinyreplay, self-hosted session replay',
     description: 'Small self-hosted session replay.',
     images: ['/og'],
   },
@@ -56,8 +56,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#1a1917' },
-    { media: '(prefers-color-scheme: light)', color: '#f7f7f5' },
+    { media: '(prefers-color-scheme: dark)', color: '#282726' },
+    { media: '(prefers-color-scheme: light)', color: '#cdccca' },
   ],
 };
 
@@ -71,8 +71,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <RootProvider
           theme={{
-            defaultTheme: 'dark',
-            enableSystem: false,
+            defaultTheme: 'system',
+            enableSystem: true,
           }}
         >
           {children}

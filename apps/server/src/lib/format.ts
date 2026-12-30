@@ -1,22 +1,5 @@
 /** Small, dependency-free formatting helpers for the dashboard. */
 
-export function relativeTime(ts: number, now: number = Date.now()): string {
-  const diff = now - ts;
-  if (diff < 0) return 'now';
-  const sec = Math.floor(diff / 1000);
-  if (sec < 60) return sec <= 1 ? 'now' : `${sec} seconds ago`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return min === 1 ? '1 minute ago' : `${min} minutes ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return hr === 1 ? '1 hour ago' : `${hr} hours ago`;
-  const day = Math.floor(hr / 24);
-  if (day < 30) return day === 1 ? '1 day ago' : `${day} days ago`;
-  const mon = Math.floor(day / 30);
-  if (mon < 12) return mon === 1 ? '1 month ago' : `${mon} months ago`;
-  const yr = Math.floor(mon / 12);
-  return yr === 1 ? '1 year ago' : `${yr} years ago`;
-}
-
 export function formatDuration(ms: number | null): string {
   if (ms === null || ms < 0) return '-';
   const totalSec = Math.round(ms / 1000);
@@ -72,4 +55,35 @@ export function formatClock(ms: number): string {
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** ms → `m:ss.t` for the running counter, where the tenth shows it is moving. */
+export function formatCounter(ms: number): string {
+  return `${formatClock(ms)}.${Math.floor((Math.max(0, ms) % 1000) / 100)}`;
+}
+
+/** Byte count split into figure and unit, so the unit can be set smaller. */
+export function splitBytes(n: number): { value: string; unit: string } {
+  if (n >= 1e9) return { value: (n / 1e9).toFixed(1), unit: 'gb' };
+  if (n >= 1e6) return { value: String(Math.round(n / 1e6)), unit: 'mb' };
+  if (n >= 1e3) return { value: String(Math.round(n / 1e3)), unit: 'kb' };
+  return { value: String(n), unit: 'b' };
+}
+
+export function formatBytes(n: number): string {
+  const { value, unit } = splitBytes(n);
+  return `${value} ${unit}`;
+}
+
+/** Compact age for tight labels: "32 s", "5 min", "3 h", "2 d", "4 mo", "1 y". */
+export function formatAge(ts: number, now: number = Date.now()): string {
+  const min = Math.floor((now - ts) / 60_000);
+  if (min < 1) return 'now';
+  if (min < 60) return `${min} min`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} h`;
+  const day = Math.floor(hr / 24);
+  if (day < 30) return `${day} d`;
+  const mon = Math.floor(day / 30);
+  return mon < 12 ? `${mon} mo` : `${Math.floor(mon / 12)} y`;
 }

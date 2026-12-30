@@ -17,7 +17,7 @@ The dashboard shows "Listening for sessions" but nothing lands.
 The store can't accept writes - usually the disk is full or the database is locked.
 
 - Check the health lamp in the dashboard header; red means failing. Hover it for the reason.
-- Free disk space, or set a [retention window](/docs/server/retention) and run **Settings → Storage → Reclaim space** to compact the database.
+- Free disk space, or set a [retention window](/docs/server/retention) and run **settings → storage → compact** to compact the database.
 - The SDK retries a failed batch once (after ~2 s); if the store is still down it drops that batch and keeps recording, so future flushes resume automatically once space is freed.
 
 ## Storage keeps growing
@@ -25,7 +25,7 @@ The store can't accept writes - usually the disk is full or the database is lock
 By default TinyReplay keeps every session forever.
 
 - Set a window in **Settings → Retention** (or the `RETENTION_DAYS` env var). Sessions older than the window are swept hourly.
-- **Settings → Storage → Reclaim space** applies retention immediately and compacts the file.
+- **settings → storage → compact** applies retention immediately and compacts the file.
 
 ## Masking isn't applied
 

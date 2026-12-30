@@ -15,7 +15,7 @@ your interactions, and you replay the session in the dashboard.
 - A masked **order ticket**: amount input and order-note textarea
 - A `data-tr-unmask` **asset filter** that stays visible in the replay (the one
   input that is *not* masked)
-- Fake-route navigation via `history.pushState` (Markets / Settings)
+- Fake-route navigation via `history.pushState` (prices / account)
 - `data-tr-mask` on the account email and the portfolio balance (text masked)
 - `data-tr-ignore` on the linked-bank widget (account/routing never recorded)
 
@@ -39,7 +39,7 @@ your interactions, and you replay the session in the dashboard.
    Open <http://localhost:4173>.
 
 3. Generate a session: pick assets, place a demo order, type into the masked
-   fields, switch to Settings, then **wait ~5s** for the batch flush (or refresh
+   fields, switch to account, then **wait ~5s** for the batch flush (or refresh
    / close the tab to flush now).
 
 4. Open <http://localhost:3000>, click your session, and watch the replay.

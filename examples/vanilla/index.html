@@ -3,210 +3,124 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>tinyreplay - markets demo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <title>tinyreplay, markets example</title>
     <link rel="preconnect" href="https://api.coingecko.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
     <style>
+      /* A plain printed page: one ink, hairlines, and three colours that mean
+         something (blue up, red down, orange for what the recorder does to a field). */
       :root {
-        --bg: #161719;
-        --panel: #1c1d20;
-        --surface: #232427;
-        --surface-hi: #292a2e;
-        --inset: #121315;
-        --line: #2c2d31;
-        --line-strong: #3a3b40;
-        --ink: #f2f1ef;
-        --ink-2: #cdccc8;
-        --muted: #97948d;
-        --faint: #6b6964;
-        --accent: #ef7c46;
-        --accent-ink: #f59264;
-        --up: #4ec98a;
-        --down: #f0644b;
-        --radius: 12px;
-        --radius-sm: 8px;
-        --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        --raise: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4),
-          0 8px 24px -12px rgba(0, 0, 0, 0.6);
-        --well: inset 0 2px 5px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+        --bg: #f1f0ec;
+        --paper: #fbfaf7;
+        --well: #e6e5e0;
+        --line: #d3d2cc;
+        --ink: #161615;
+        --muted: #63625d;
+        --accent: #ff5a14;
+        --up: #1f6fc4;
+        --down: #cf2116;
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
       }
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        font-family: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
-        font-size: 14.5px;
-        line-height: 1.5;
-        letter-spacing: -0.01em;
-        color: var(--ink-2);
+        font: 14px/1.45 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
         background: var(--bg);
         -webkit-font-smoothing: antialiased;
       }
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        background: radial-gradient(900px 420px at 70% -8%, rgba(239, 124, 70, 0.09), transparent 70%);
-      }
       a { color: inherit; text-decoration: none; }
-      ::selection { background: rgba(239, 124, 70, 0.28); }
-      .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+      code { font-family: var(--mono); font-size: 0.9em; }
       .up { color: var(--up); }
       .down { color: var(--down); }
-
-      /* ---- top faceplate ---- */
-      header {
-        position: sticky; top: 0; z-index: 20;
-        display: flex; align-items: center; gap: 16px;
-        padding: 0 20px; height: 54px;
-        background: color-mix(in oklab, var(--bg) 78%, transparent);
-        backdrop-filter: blur(14px);
-        border-bottom: 1px solid var(--line);
-      }
-      .brand { font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-size: 16px; }
-      .brand b { color: var(--accent); font-weight: 700; }
-      .tag {
-        font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
-        color: var(--faint); padding-left: 11px; border-left: 1px solid var(--line);
-      }
-      nav { display: flex; gap: 2px; margin-left: 8px; }
-      nav a {
-        padding: 6px 12px; border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500;
-        color: var(--muted); transition: background 0.12s, color 0.12s;
-      }
-      nav a:hover { color: var(--ink); background: var(--surface); }
-      nav a.on { color: var(--ink); background: var(--surface); box-shadow: var(--raise); }
-      .status {
-        margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
-        font-family: var(--mono); font-size: 11px; color: var(--muted);
-        padding: 5px 11px; border-radius: 999px; background: var(--inset); box-shadow: var(--well);
-      }
-      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-      .status.live .dot { background: var(--up); box-shadow: 0 0 7px var(--up); animation: pulse 1.8s ease-in-out infinite; }
-      .status.err .dot { background: var(--down); box-shadow: 0 0 7px var(--down); }
-      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-      /* ---- layout ---- */
-      main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 64px; }
-      .grid { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
-      @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
       .hide { display: none !important; }
 
-      .card {
-        background: linear-gradient(var(--surface-hi), var(--surface));
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        box-shadow: var(--raise);
-        padding: 16px;
+      header {
+        position: sticky; top: 0; z-index: 20;
+        display: flex; align-items: center; gap: 24px;
+        height: 56px; padding: 0 28px;
+        background: var(--bg); border-bottom: 1px solid var(--ink);
       }
-      .card + .card { margin-top: 16px; }
-      .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-      .card-head h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
-      .eyebrow {
-        font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint);
-      }
-      .pill {
-        font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500;
-        color: var(--accent-ink); background: rgba(239, 124, 70, 0.12); border: 1px solid rgba(239, 124, 70, 0.25);
-        padding: 2px 7px; border-radius: 5px; white-space: nowrap;
-      }
-      .pill.warn { color: #e7b15a; background: rgba(231, 177, 90, 0.1); border-color: rgba(231, 177, 90, 0.25); }
+      .brand { font-size: 20px; font-weight: 300; }
+      nav { display: flex; gap: 20px; }
+      nav a { line-height: 56px; color: var(--muted); }
+      nav a:hover { color: var(--ink); }
+      nav a.on { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
+      .status { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+      .status.live .dot { background: var(--down); }
+      .status.err .dot { background: none; border: 1.5px solid var(--down); }
 
-      /* ---- markets table ---- */
+      main { max-width: 1240px; margin: 0 auto; padding: 28px; }
+      .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+      @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+      .card { padding: 20px; background: var(--paper); border-radius: 4px; }
+      .card + .card { margin-top: 28px; }
+      .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+      h2 { margin: 0; font-size: 20px; font-weight: 300; }
+      .pill { padding: 1px 6px 2px; border: 1px solid var(--accent); border-radius: 3px; font: 11px/1.4 var(--mono); white-space: nowrap; }
+
       table { width: 100%; border-collapse: collapse; }
-      thead th {
-        text-align: right; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
-        color: var(--faint); font-weight: 500; padding: 0 0 10px; border-bottom: 1px solid var(--line);
-      }
-      thead th:first-child { text-align: left; }
-      tbody tr { cursor: pointer; transition: background 0.1s; }
-      tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
-      tbody tr.on { background: rgba(239, 124, 70, 0.08); }
-      tbody td { padding: 11px 0; border-bottom: 1px solid var(--line); text-align: right; }
-      tbody tr:last-child td { border-bottom: 0; }
-      .coin { display: flex; align-items: center; gap: 10px; text-align: left; }
-      .coin img { width: 26px; height: 26px; border-radius: 50%; background: var(--inset); }
-      .coin .nm { font-weight: 600; color: var(--ink); }
-      .coin .sy { font-family: var(--mono); font-size: 11px; color: var(--faint); text-transform: uppercase; }
-      .price { font-family: var(--mono); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-      .chg { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+      th { padding: 0 0 8px; font-size: 12px; font-weight: 400; text-align: right; color: var(--muted); }
+      th:first-child { text-align: left; }
+      tbody tr { cursor: pointer; }
+      tbody tr:hover { background: var(--bg); }
+      tbody tr.on { box-shadow: inset 3px 0 0 var(--ink); }
+      td { height: 48px; padding: 0; border-top: 1px solid var(--line); text-align: right; }
+      .coin { display: flex; align-items: center; gap: 12px; padding-left: 12px; text-align: left; }
+      .coin img { width: 24px; height: 24px; border-radius: 50%; }
+      .coin .sy { font-size: 12px; color: var(--muted); }
       .spark { display: block; margin-left: auto; }
 
-      /* ---- detail / chart ---- */
-      .detail-top { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
-      .detail-price { font-family: var(--mono); font-size: 30px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; }
-      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: var(--radius-sm); overflow: hidden; margin-top: 14px; }
-      .stat { background: var(--panel); padding: 10px 12px; }
-      .stat .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
-      .stat .v { font-family: var(--mono); font-weight: 600; color: var(--ink-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
+      .detail-top { display: flex; align-items: flex-start; gap: 28px; flex-wrap: wrap; margin-top: 8px; }
+      .detail-price { font-size: 40px; font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; border-top: 1px solid var(--line); }
+      .stat { padding-top: 12px; }
+      .stat .k { font-size: 12px; color: var(--muted); }
       @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 
-      /* ---- trade ticket ---- */
-      .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--inset); border-radius: var(--radius-sm); box-shadow: var(--well); }
-      .seg button {
-        appearance: none; border: 0; padding: 8px; border-radius: 6px; font: inherit; font-weight: 600; font-size: 13px;
-        color: var(--muted); background: transparent; cursor: pointer; transition: all 0.12s;
+      .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; background: var(--ink); border-radius: 4px; }
+      button { appearance: none; border: 0; border-radius: 3px; padding: 12px; font: inherit; color: var(--ink); background: var(--bg); cursor: pointer; }
+      .seg button.on { color: #fff; background: var(--ink); }
+      label { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 6px; color: var(--muted); }
+      input, textarea {
+        width: 100%; padding: 11px 12px; border: 0; border-radius: 4px;
+        font: inherit; color: var(--ink); background: var(--well);
       }
-      .seg button.on[data-side='buy'] { color: #0c1a12; background: var(--up); }
-      .seg button.on[data-side='sell'] { color: #1c0c0a; background: var(--down); }
-      label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
-      label .pill { margin-left: 6px; }
-      input, textarea, select {
-        width: 100%; font: inherit; color: var(--ink); background: var(--inset);
-        border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 9px 11px; box-shadow: var(--well);
-      }
-      input::placeholder, textarea::placeholder { color: var(--faint); }
-      input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-      textarea { resize: vertical; min-height: 56px; }
-      .row { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
-      .btn {
-        appearance: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-        padding: 10px 16px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer;
-        background: linear-gradient(var(--surface-hi), var(--surface)); box-shadow: var(--raise); transition: filter 0.12s;
-      }
-      .btn:hover { filter: brightness(1.12); }
-      .btn:active { transform: translateY(1px); }
-      .btn.primary { background: var(--accent); border-color: color-mix(in oklab, var(--accent) 70%, #000); color: #1a0d06; width: 100%; }
-      .result { font-family: var(--mono); font-size: 12px; color: var(--up); }
+      input::placeholder, textarea::placeholder { color: var(--muted); }
+      input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+      textarea { resize: vertical; min-height: 60px; }
+      #filter { max-width: 170px; margin-left: auto; padding: 7px 12px; }
+      .btn { width: 100%; margin-top: 20px; color: #fff; background: var(--ink); }
+      .btn:active { background: #444; }
+      .result { min-height: 20px; margin-top: 10px; }
 
-      .kv { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); }
-      .kv:last-child { border-bottom: 0; }
-      .kv .k { color: var(--muted); font-size: 13px; }
-      .kv .v { font-family: var(--mono); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-      .note { font-size: 12px; color: var(--faint); margin-top: 12px; line-height: 1.5; }
-      .note code { font-family: var(--mono); color: var(--accent-ink); font-size: 11px; }
+      .kv { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+      .kv .k { color: var(--muted); }
+      .note { font-size: 12px; color: var(--muted); }
 
       .danger {
-        margin-top: 14px; padding: 12px; border-radius: var(--radius-sm);
-        background: rgba(231, 177, 90, 0.06); border: 1px dashed rgba(231, 177, 90, 0.35);
+        margin-top: 24px; padding: 16px; border: 1px dashed var(--muted); border-radius: 4px;
         /* This card is data-tr-ignore'd while its view is display:none at capture,
            so rrweb records a 0x0 placeholder. Floor the size (min-* beats the inline
            width/height rrweb writes) so the blanked region stays same-size in replay. */
         min-width: 100%; min-height: 96px;
       }
-      .danger h3 { margin: 0 0 4px; font-size: 13px; color: #e7b15a; display: flex; align-items: center; gap: 8px; }
-      .skel { background: linear-gradient(90deg, var(--inset), var(--surface-hi), var(--inset)); background-size: 200% 100%; animation: shim 1.3s linear infinite; border-radius: 5px; color: transparent; }
-      @keyframes shim { to { background-position: -200% 0; } }
-      .banner { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(240, 100, 75, 0.1); border: 1px solid rgba(240, 100, 75, 0.3); color: #f4988a; font-size: 13px; }
-      footer { max-width: 1180px; margin: 0 auto; padding: 18px 20px; color: var(--faint); font-family: var(--mono); font-size: 11px; border-top: 1px solid var(--line); }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      .danger h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-size: inherit; font-weight: 400; }
+      .skel { color: var(--muted); fill: var(--well); }
+      .banner { margin: 0 0 28px; padding: 14px 20px; border-left: 3px solid var(--down); background: var(--paper); }
+      footer { max-width: 1240px; margin: 0 auto; padding: 0 28px 28px; font-size: 12px; color: var(--muted); }
     </style>
   </head>
   <body>
     <header>
-      <span class="brand">tinyreplay<b>.</b></span>
-      <span class="tag">markets demo</span>
+      <span class="brand">markets</span>
       <nav>
-        <a href="/markets" data-route class="on">Markets</a>
-        <a href="/settings" data-route>Settings</a>
+        <a href="/markets" data-route class="on">prices</a>
+        <a href="/settings" data-route>account</a>
       </nav>
-      <span class="status" id="status"><span class="dot"></span><span id="statustext">connecting…</span></span>
+      <span class="status" id="status"><span class="dot"></span><span id="statustext">connecting</span></span>
     </header>
 
     <main>
@@ -218,26 +132,24 @@
           <div>
             <div class="card">
               <div class="card-head">
-                <span class="eyebrow">Live · CoinGecko</span>
-                <h2 style="margin-left: 2px">Top markets</h2>
-                <input id="filter" data-tr-unmask placeholder="Filter assets" autocomplete="off"
-                  style="max-width: 168px; margin-left: auto; padding: 6px 10px; font-size: 13px" />
-                <span class="pill" style="color: var(--up); background: rgba(78, 201, 138, 0.12); border-color: rgba(78, 201, 138, 0.3)">data-tr-unmask</span>
+                <h2>top eight</h2>
+                <input id="filter" data-tr-unmask placeholder="filter" aria-label="filter" autocomplete="off" />
+                <span class="pill">data-tr-unmask</span>
               </div>
               <table>
                 <thead>
-                  <tr><th>Asset</th><th>Price</th><th>24h</th><th style="width: 96px">7d</th></tr>
+                  <tr><th>asset</th><th>price</th><th>24 h</th><th style="width: 112px">7 d</th></tr>
                 </thead>
                 <tbody id="rows"></tbody>
               </table>
             </div>
 
             <div class="card" id="detail">
-              <div class="eyebrow" id="d-eyebrow">Select an asset</div>
-              <div class="detail-top" style="margin-top: 8px">
+              <h2 id="d-eyebrow">choose an asset</h2>
+              <div class="detail-top">
                 <div>
                   <div class="detail-price" id="d-price">-</div>
-                  <div class="chg" id="d-chg" style="font-size: 14px"></div>
+                  <div class="chg" id="d-chg"></div>
                 </div>
                 <svg id="d-chart" class="spark" width="100%" height="120" style="flex: 1; min-width: 220px"></svg>
               </div>
@@ -248,30 +160,28 @@
           <!-- trade ticket: masking lives here -->
           <aside>
             <div class="card">
-              <div class="card-head"><span class="eyebrow">Order ticket</span></div>
+              <div class="card-head"><h2>order</h2></div>
               <div class="seg">
-                <button data-side="buy" class="on">Buy</button>
-                <button data-side="sell">Sell</button>
+                <button data-side="buy" class="on">buy</button>
+                <button data-side="sell">sell</button>
               </div>
-              <label>Amount (USD) <span class="pill">masked input</span></label>
+              <label for="amount">amount, usd <span class="pill">masked input</span></label>
               <input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
-              <label>Order note <span class="pill">masked input</span></label>
-              <textarea id="note" rows="2" placeholder="Optional note to self">Ladder in below 60k.</textarea>
-              <div class="row">
-                <button class="btn primary" id="place">Place order</button>
-              </div>
-              <div class="result" id="orderresult" style="margin-top: 10px"></div>
+              <label for="note">note <span class="pill">masked input</span></label>
+              <textarea id="note" rows="2" placeholder="optional">ladder in below 60k.</textarea>
+              <button class="btn" id="place">place order</button>
+              <div class="result" id="orderresult"></div>
               <div class="note">
-                Amount and note are masked at capture (<code>maskAllInputs</code>). The order POST is
-                visible in the replay's network panel as <code>metadata only</code> - no body.
+                both fields are masked before they leave this page. the replay shows that an
+                order was posted, and how long it took, but never what was in it.
               </div>
             </div>
 
             <div class="card">
-              <div class="card-head"><span class="eyebrow">Portfolio</span></div>
-              <div class="kv"><span class="k">Balance <span class="pill">data-tr-mask</span></span><span class="v" data-tr-mask>$48,210.55</span></div>
-              <div class="kv"><span class="k">Today</span><span class="v up">+$612.40</span></div>
-              <div class="kv"><span class="k">Open orders</span><span class="v" id="openorders">0</span></div>
+              <div class="card-head"><h2>holdings</h2></div>
+              <div class="kv"><span class="k">balance <span class="pill">data-tr-mask</span></span><span class="v" data-tr-mask>$48,210.55</span></div>
+              <div class="kv"><span class="k">today</span><span class="v up">+$612.40</span></div>
+              <div class="kv"><span class="k">open orders</span><span class="v" id="openorders">0</span></div>
             </div>
           </aside>
         </div>
@@ -281,43 +191,37 @@
       <section data-view="settings" class="hide">
         <div class="grid">
           <div class="card">
-            <div class="card-head"><span class="eyebrow">Account</span><h2 style="margin-left: 2px">Settings</h2></div>
-            <p style="margin-top: 4px">
-              Signed in as
-              <strong data-tr-mask style="color: var(--ink)">ada.lovelace@example.com</strong>
+            <div class="card-head"><h2>account</h2></div>
+            <p>
+              signed in as
+              <strong data-tr-mask>ada.lovelace@example.com</strong>
               <span class="pill">data-tr-mask</span>
             </p>
-            <label>Exchange API key <span class="pill">masked input</span></label>
+            <label for="apikey">exchange api key <span class="pill">masked input</span></label>
             <input id="apikey" type="password" placeholder="sk_live_…" autocomplete="off" />
-            <label>Webhook notes <span class="pill">masked input</span></label>
-            <textarea rows="2" placeholder="Notes">Rotate this key every 90 days.</textarea>
+            <label for="hooks">webhook notes <span class="pill">masked input</span></label>
+            <textarea id="hooks" rows="2" placeholder="notes">rotate this key every 90 days.</textarea>
 
             <div class="danger" data-tr-ignore>
-              <h3>Linked bank <span class="pill warn">data-tr-ignore</span></h3>
-              <p style="margin: 0; font-size: 13px; color: var(--muted)">
-                This whole card carries <code style="font-family: var(--mono); color: var(--accent-ink)">data-tr-ignore</code>,
-                so it and everything in it is replaced by a blank placeholder in the replay.
-              </p>
-              <div style="margin-top: 8px" class="kv">
-                <span class="k">Account</span><span class="v">ACH ••6677 · routing 021000021</span>
+              <h3>linked bank <span class="pill">data-tr-ignore</span></h3>
+              <p class="note">this box is never recorded. the replay leaves a blank where it stands.</p>
+              <div class="kv">
+                <span class="k">account</span><span class="v">ACH ••6677 · routing 021000021</span>
               </div>
             </div>
           </div>
           <aside class="card">
-            <div class="card-head"><span class="eyebrow">What to watch in replay</span></div>
-            <div class="note" style="margin-top: 0">
-              Open this session in the dashboard, then check:
-              <div class="kv" style="margin-top: 8px"><span class="k">Inputs</span><span class="v" style="font-size: 12px">••••</span></div>
-              <div class="kv"><span class="k">data-tr-mask</span><span class="v" style="font-size: 12px">•••••</span></div>
-              <div class="kv"><span class="k">data-tr-ignore</span><span class="v" style="font-size: 12px">absent</span></div>
-              <div class="kv"><span class="k">Network</span><span class="v" style="font-size: 12px">GET · POST</span></div>
-            </div>
+            <div class="card-head"><h2>in the replay</h2></div>
+            <div class="kv"><span class="k">fields</span><span class="v">starred out</span></div>
+            <div class="kv"><span class="k">data-tr-mask</span><span class="v">starred out</span></div>
+            <div class="kv"><span class="k">data-tr-ignore</span><span class="v">blank</span></div>
+            <div class="kv"><span class="k">requests</span><span class="v">address, status, time</span></div>
           </aside>
         </div>
       </section>
     </main>
 
-    <footer>tinyreplay example · markets data from api.coingecko.com · recording to :3000</footer>
+    <footer>a tinyreplay example. prices from api.coingecko.com, recording to localhost:3000.</footer>
 
     <!-- 1) Load the SDK bundle from the running TinyReplay server. -->
     <script src="http://localhost:3000/sdk/tinyreplay.umd.js"></script>
@@ -332,7 +236,7 @@
           TinyReplay.init({ endpoint: 'http://localhost:3000', projectId: 'markets-demo', debug: true });
           setStatus('live', 'recording');
         } else {
-          setStatus('err', 'SDK failed to load (server on :3000?)');
+          setStatus('err', 'no recorder. is tinyreplay running on :3000?');
         }
 
         // ---- tiny pushState router so route changes are recorded ----
@@ -388,7 +292,7 @@
 
         function skeletonRows() {
           var html = '';
-          for (var i = 0; i < 6; i++) html += '<tr><td colspan="4"><span class="skel">loading market data…</span></td></tr>';
+          for (var i = 0; i < 6; i++) html += '<tr><td colspan="4"><span class="skel">loading</span></td></tr>';
           rowsEl.innerHTML = html;
         }
         function renderRows() {
@@ -400,7 +304,7 @@
             var up = (c.price_change_percentage_24h || 0) >= 0;
             return '<tr data-id="' + c.id + '" class="' + (c.id === selected ? 'on' : '') + '">' +
               '<td><div class="coin"><img src="' + c.image + '" alt="" loading="lazy"/>' +
-                '<div><div class="nm">' + c.name + '</div><div class="sy">' + c.symbol + '</div></div></div></td>' +
+                '<div><div class="nm">' + c.name.toLowerCase() + '</div><div class="sy">' + c.symbol + '</div></div></div></td>' +
               '<td><span class="price">' + fmtUSD(c.current_price) + '</span></td>' +
               '<td><span class="chg ' + (up ? 'up' : 'down') + '">' + fmtPct(c.price_change_percentage_24h) + '</span></td>' +
               '<td>' + sparkSVG((c.sparkline_in_7d || {}).price, up) + '</td></tr>';
@@ -421,7 +325,7 @@
           } catch (err) {
             // CoinGecko free tier rate-limits; degrade without crashing the demo.
             if (!coins.length) skeletonRows();
-            bannerEl.innerHTML = '<div class="banner">Could not refresh markets (' + err.message + '). CoinGecko may be rate-limiting - the replay still recorded the failed request.</div>';
+            bannerEl.innerHTML = '<div class="banner">prices did not load (' + err.message + '). the replay still recorded the failed request.</div>';
           }
         }
 
@@ -435,15 +339,15 @@
           var c = coins.find(function (x) { return x.id === id; });
           if (!c) return;
           var up = (c.price_change_percentage_24h || 0) >= 0;
-          dEyebrow.textContent = c.name + ' · ' + c.symbol.toUpperCase() + ' / USD';
+          dEyebrow.textContent = c.name.toLowerCase();
           dPrice.textContent = fmtUSD(c.current_price);
           dChg.className = 'chg ' + (up ? 'up' : 'down');
-          dChg.textContent = fmtPct(c.price_change_percentage_24h) + ' · 24h';
+          dChg.textContent = fmtPct(c.price_change_percentage_24h) + ' in 24 h';
           dStats.innerHTML = [
-            ['Market cap', fmtBig(c.market_cap)],
-            ['24h volume', fmtBig(c.total_volume)],
-            ['24h high', fmtUSD(c.high_24h)],
-            ['24h low', fmtUSD(c.low_24h)],
+            ['market cap', fmtBig(c.market_cap)],
+            ['24 h volume', fmtBig(c.total_volume)],
+            ['24 h high', fmtUSD(c.high_24h)],
+            ['24 h low', fmtUSD(c.low_24h)],
           ].map(function (s) { return '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + '</div></div>'; }).join('');
           drawChart(id, up);
         }
@@ -465,7 +369,7 @@
               '<path d="' + line + ' L' + (w - 6) + ' ' + (h - 6) + ' L6 ' + (h - 6) + ' Z" fill="url(#fill)"/>' +
               '<path d="' + line + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
           } catch (err) {
-            if (id === selected) dChart.innerHTML = '<text x="12" y="60" fill="var(--faint)" font-size="12">chart unavailable</text>';
+            if (id === selected) dChart.innerHTML = '<text x="12" y="60" fill="var(--muted)" font-size="12">no chart</text>';
           }
         }
 
@@ -482,13 +386,13 @@
           var amount = document.getElementById('amount').value || '0';
           var c = coins.find(function (x) { return x.id === selected; });
           var resEl = document.getElementById('orderresult');
-          resEl.textContent = 'routing order…';
+          resEl.textContent = 'sending';
           var order = { side: side, asset: c ? c.symbol : 'btc', usd: amount, ts: Date.now() };
           // Best-effort POST to a public echo so a POST shows up in the network panel.
           try { await fetch('https://httpbin.org/post', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(order) }); } catch (e) {}
           openOrders += 1;
           document.getElementById('openorders').textContent = String(openOrders);
-          resEl.textContent = '✓ ' + side + ' ' + (c ? c.symbol.toUpperCase() : '') + ' order placed (demo)';
+          resEl.textContent = side + ' order for ' + (c ? c.name.toLowerCase() : 'bitcoin') + ' placed';
         });
 
         // data-tr-unmask: this filter is non-sensitive, so it stays visible in

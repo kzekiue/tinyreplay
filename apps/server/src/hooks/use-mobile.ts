@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from 'react';
 
-const MOBILE_BREAKPOINT = 768;
+/** Matches the single-column breakpoint in globals.css. */
+const SINGLE_COLUMN = '(max-width: 900px)';
 
-/** True when the viewport is below the mobile breakpoint. SSR-safe (defaults false). */
+/** True while the instrument is stacked in one column. SSR-safe (starts false). */
 export function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    const mql = window.matchMedia(SINGLE_COLUMN);
+    const onChange = () => setIsMobile(mql.matches);
     onChange();
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);

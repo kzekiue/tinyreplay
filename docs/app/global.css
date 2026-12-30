@@ -6,621 +6,519 @@
 @source '../node_modules/fumadocs-ui/dist/**/*.js';
 
 /* ============================================================================
-   TinyReplay docs design system.
-
-   Ported from apps/server/src/app/globals.css so the docs and the dashboard
-   read as the same machined object: warm graphite neutrals (hue 80), a single
-   anodized-orange accent, one top-left light source for every bevel and well.
-
-   Dark is the default (matches the dashboard). Light is derived from the same
-   hues for an almost-white #f7f7f5 / #111111 reading.
-   ============================================================================ */
+   The manual. Same instrument as apps/server/src/app/globals.css: four materials
+   (shell, key, glass, print), four colours that are words (orange now, red fault,
+   yellow caution, blue page), no capitals, 2 px gaps in a dark bed. The rules are
+   written out there; token values here must match it.
+   ========================================================================== */
 
 @theme inline {
   --font-sans: var(--font-geist), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --color-desk: var(--desk);
-  --color-panel: var(--panel);
-  --color-surface: var(--surface);
-  --color-surface-hi: var(--surface-hi);
-  --color-inset: var(--inset);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-weak: var(--accent-weak);
-  --color-accent-line: var(--accent-line);
-  --color-danger: var(--danger);
-  --color-ok: var(--ok);
-  --color-warn: var(--warn);
 }
 
-/* ---------------------------------------------------------- Dark (default) --- */
+:root {
+  /* paint */
+  --orange: #ff5a14;
+  --red: #e5281c;
+  --yellow: #f6c800;
+  --blue: #2f86e0;
+
+  /* finish: hue, chroma and depth of the powder coat (see data-finish below) */
+  --h: 75;
+  --c: 0.004;
+  --l: 0%;
+
+  /* type */
+  --t1: 0.6875rem;
+  --t2: 0.8125rem;
+  --t3: 1.25rem;
+  --t4: 2rem;
+
+  /* geometry */
+  --gap: 2px;
+  --r: 5px;
+  --well-r: 9px;
+  --wall: 3px;
+  --body: 12px;
+  --unit: 44px;
+  --deck-h: 196px;
+  --travel: 4px;
+
+  /* mechanics: a key bottoms out in about two frames and is pushed back by a
+     spring, slower. Nothing bounces. */
+  --down: 34ms;
+  --up: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* powder coat: fine noise, laid over every painted surface */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+
+  /* glass is the same in any light */
+  --glass: #0b0b0b;
+  --glass-2: #1c1c1b;
+  --glass-3: #333331;
+  --on-glass: #f3f2ee;
+  --on-glass-2: #9b9a95;
+}
+
+[data-finish='grey'] { --h: 75; --c: 0.004; --l: 0%; }
+[data-finish='bone'] { --h: 85; --c: 0.022; --l: 0%; }
+[data-finish='moss'] { --h: 130; --c: 0.028; --l: 7%; }
+[data-finish='slate'] { --h: 245; --c: 0.03; --l: 9%; }
+
+/* Material tokens are declared on every element that carries a finish, so a
+   finish key can be made of a different coat than the shell around it. */
+:root,
+[data-finish] {
+  --shell: oklch(calc(84% - var(--l)) var(--c) var(--h));
+  --plate: oklch(calc(88.5% - var(--l)) var(--c) var(--h));
+  --key: oklch(calc(90% - var(--l)) var(--c) var(--h));
+  --key-top: oklch(calc(95.5% - var(--l)) var(--c) var(--h));
+  --key-down: oklch(calc(82% - var(--l)) var(--c) var(--h));
+  --lip: oklch(calc(70% - var(--l)) var(--c) var(--h));
+  --recess: oklch(calc(80% - var(--l)) var(--c) var(--h));
+  --bed: oklch(20% var(--c) var(--h));
+  --ink: oklch(21% var(--c) var(--h));
+  --ink-2: oklch(calc(42% - var(--l)) var(--c) var(--h));
+  --hair: oklch(20% var(--c) var(--h) / 0.16);
+  --edge: oklch(100% 0 0 / 0.75);
+  --shade: oklch(15% 0.01 var(--h) / 0.3);
+  --metal-1: oklch(calc(95% - var(--l)) var(--c) var(--h));
+  --metal-2: oklch(calc(82% - var(--l)) var(--c) var(--h));
+  --seat: oklch(16% var(--c) var(--h));
+  color-scheme: light;
+}
+
+.dark,
+.dark [data-finish] {
+  --shell: oklch(27% var(--c) var(--h));
+  --plate: oklch(24.5% var(--c) var(--h));
+  --key: oklch(32% var(--c) var(--h));
+  --key-top: oklch(37% var(--c) var(--h));
+  --key-down: oklch(21% var(--c) var(--h));
+  --lip: oklch(19% var(--c) var(--h));
+  --recess: oklch(18% var(--c) var(--h));
+  --bed: oklch(11% var(--c) var(--h));
+  --ink: oklch(93% var(--c) var(--h));
+  --ink-2: oklch(70% var(--c) var(--h));
+  --hair: oklch(100% 0 0 / 0.1);
+  --edge: oklch(100% 0 0 / 0.09);
+  --shade: oklch(0% 0 0 / 0.5);
+  --metal-1: oklch(47% var(--c) var(--h));
+  --metal-2: oklch(33% var(--c) var(--h));
+  --seat: oklch(8% var(--c) var(--h));
+  color-scheme: dark;
+}
+
+/* Fumadocs draws its own chrome; hand it our materials. */
 :root,
 .dark {
-  --desk: oklch(15.5% 0.006 80);
-  --panel: oklch(19% 0.007 80);
-  --surface: oklch(23% 0.008 80);
-  --surface-hi: oklch(25.5% 0.008 80);
-  --inset: oklch(12% 0.005 80);
-  --line: oklch(28% 0.008 80);
-  --line-strong: oklch(36% 0.01 80);
-
-  --ink: oklch(95% 0.005 80);
-  --ink-2: oklch(81% 0.008 80);
-  --muted: oklch(63% 0.01 80);
-  --faint: oklch(49% 0.011 80);
-
-  --accent: oklch(67% 0.142 55);
-  --accent-ink: oklch(75% 0.13 58);
-  --accent-hover: oklch(72% 0.148 55);
-  --accent-weak: oklch(31% 0.06 55);
-  --accent-line: oklch(50% 0.11 55);
-  --accent-contrast: oklch(16% 0.02 60);
-
-  --danger: oklch(64% 0.2 25);
-  --ok: oklch(72% 0.15 152);
-  --warn: oklch(80% 0.13 78);
-
-  --radius: 6px;
-  --radius-sm: 4px;
-  --radius-lg: 9px;
-  --radius-pill: 999px;
-
-  /* Material - one light source (top). */
-  --bevel-hi: oklch(100% 0 0 / 0.07);
-  --bevel-lo: oklch(0% 0 0 / 0.55);
-  --surface-grad: linear-gradient(var(--surface-hi), var(--surface));
-  --raise-1: inset 0 1px 0 var(--bevel-hi), 0 1px 1.5px oklch(0% 0 0 / 0.4),
-    0 2px 4px -1px oklch(0% 0 0 / 0.34);
-  --raise-2: inset 0 1px 0 var(--bevel-hi), 0 2px 5px -1px oklch(0% 0 0 / 0.46),
-    0 8px 18px -6px oklch(0% 0 0 / 0.5);
-  --press-in: inset 0 2px 3px oklch(0% 0 0 / 0.5), inset 0 0 0 1px oklch(0% 0 0 / 0.18);
-  --well: inset 0 1px 3px oklch(0% 0 0 / 0.45), inset 0 -1px 0 var(--bevel-hi);
-  --latch: inset 0 1px 3px oklch(0% 0 0 / 0.4);
-  --engrave: 0 1px 0 var(--bevel-hi);
-
-  /* Manufactured parts - extruded keys, milled tracks, LCD glass, rivets.
-     ONE light source, top-centre. Ported verbatim from the dashboard so the
-     docs and the app read as the same machined object. */
-  --specular: oklch(100% 0 0 / 0.16);
-  --key-face:
-    radial-gradient(125% 90% at 50% -10%, oklch(100% 0 0 / 0.09), transparent 60%),
-    linear-gradient(oklch(100% 0 0 / 0.05), oklch(0% 0 0 / 0.05));
-  --key-raise:
-    inset 0 1px 0 var(--specular), inset 0 -2px 3px oklch(0% 0 0 / 0.3),
-    inset 1px 0 0 oklch(100% 0 0 / 0.03), inset -1px 0 0 oklch(0% 0 0 / 0.16),
-    0 1px 0 oklch(0% 0 0 / 0.55), 0 2px 0 oklch(0% 0 0 / 0.5),
-    0 3px 0 oklch(0% 0 0 / 0.45), 0 4px 1px oklch(0% 0 0 / 0.45),
-    0 6px 10px -2px oklch(0% 0 0 / 0.55);
-  --key-hover:
-    inset 0 1px 0 var(--specular), inset 0 -2px 3px oklch(0% 0 0 / 0.28),
-    inset 1px 0 0 oklch(100% 0 0 / 0.04), inset -1px 0 0 oklch(0% 0 0 / 0.16),
-    0 1px 0 oklch(0% 0 0 / 0.55), 0 2px 0 oklch(0% 0 0 / 0.5),
-    0 3px 0 oklch(0% 0 0 / 0.45), 0 4px 1px oklch(0% 0 0 / 0.45),
-    0 8px 16px -3px oklch(0% 0 0 / 0.6);
-  --key-press:
-    inset 0 2px 5px oklch(0% 0 0 / 0.5), inset 0 1px 0 oklch(0% 0 0 / 0.35),
-    inset 0 -1px 0 oklch(100% 0 0 / 0.04), 0 1px 0 oklch(0% 0 0 / 0.4),
-    0 1px 2px oklch(0% 0 0 / 0.4);
-  --key-travel: 3px;
-  --track:
-    inset 0 2px 4px oklch(0% 0 0 / 0.55), inset 0 -1px 0 oklch(100% 0 0 / 0.05),
-    inset 0 1px 0 oklch(0% 0 0 / 0.4);
-  --lcd-glass: oklch(20% 0.022 150);
-  --lcd-ink: oklch(78% 0.11 152);
-  --lcd-recess:
-    inset 0 2px 5px oklch(0% 0 0 / 0.6), inset 0 -1px 0 oklch(100% 0 0 / 0.05),
-    0 1px 0 var(--bevel-hi);
-  --screw:
-    radial-gradient(circle at 42% 34%, oklch(100% 0 0 / 0.3), transparent 24%),
-    radial-gradient(circle at 50% 46%,
-      oklch(40% 0.006 80) 0 38%, oklch(26% 0.005 80) 38% 44%,
-      oklch(0% 0 0 / 0.6) 45% 49%, transparent 50%);
-
-  /* Interaction films + motion - one physics for the whole machine. */
-  --hover: color-mix(in oklch, var(--surface), var(--ink) 9%);
-  --hover-hi: color-mix(in oklch, var(--surface-hi), var(--ink) 9%);
-  --press: color-mix(in oklch, var(--surface), var(--ink) 2%);
-  --hover-film: oklch(100% 0 0 / 0.05);
-  --shadow-pop: 0 22px 50px -16px oklch(0% 0 0 / 0.7), 0 4px 10px oklch(0% 0 0 / 0.45);
-  --dur-1: 90ms;
-  --dur-press: 50ms;
-  --dur-2: 150ms;
-  --dur-3: 240ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-press: cubic-bezier(0.16, 0.84, 0.36, 1);
-  --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
-
-  /* Map Fumadocs UI tokens onto the machine palette. */
-  --color-fd-background: var(--desk);
+  --color-fd-background: var(--plate);
   --color-fd-foreground: var(--ink);
-  --color-fd-muted: var(--panel);
-  --color-fd-muted-foreground: var(--muted);
-  --color-fd-popover: var(--surface);
+  --color-fd-muted: var(--key-down);
+  --color-fd-muted-foreground: var(--ink-2);
+  --color-fd-popover: var(--plate);
   --color-fd-popover-foreground: var(--ink);
-  --color-fd-card: var(--surface);
+  --color-fd-card: var(--plate);
   --color-fd-card-foreground: var(--ink);
-  --color-fd-border: var(--line);
-  --color-fd-primary: var(--accent);
-  --color-fd-primary-foreground: var(--accent-contrast);
-  --color-fd-secondary: var(--panel);
-  --color-fd-secondary-foreground: var(--ink-2);
-  --color-fd-accent: var(--surface-hi);
+  --color-fd-border: var(--hair);
+  --color-fd-primary: var(--ink);
+  --color-fd-primary-foreground: var(--plate);
+  --color-fd-secondary: var(--key);
+  --color-fd-secondary-foreground: var(--ink);
+  --color-fd-accent: var(--key-top);
   --color-fd-accent-foreground: var(--ink);
-  --color-fd-ring: var(--accent);
+  --color-fd-ring: var(--orange);
 }
 
-/* --------------------------------------------------------------------- Light --- */
-.light {
-  --desk: oklch(97.6% 0.0025 80);
-  --panel: oklch(95.6% 0.003 80);
-  --surface: oklch(99.2% 0.0015 80);
-  --surface-hi: oklch(100% 0 0);
-  --inset: oklch(93.5% 0.004 80);
-  --line: oklch(89.5% 0.004 80);
-  --line-strong: oklch(82% 0.006 80);
-
-  --ink: oklch(20% 0.006 80);
-  --ink-2: oklch(37% 0.008 80);
-  --muted: oklch(52% 0.01 80);
-  --faint: oklch(64% 0.01 80);
-
-  --accent: oklch(63% 0.16 50);
-  --accent-ink: oklch(56% 0.17 48);
-  --accent-hover: oklch(58% 0.17 48);
-  --accent-weak: oklch(92% 0.05 60);
-  --accent-line: oklch(78% 0.1 55);
-  --accent-contrast: oklch(99% 0.01 80);
-
-  --danger: oklch(55% 0.2 25);
-  --ok: oklch(55% 0.14 152);
-  --warn: oklch(62% 0.13 70);
-
-  --bevel-hi: oklch(100% 0 0 / 0.9);
-  --bevel-lo: oklch(0% 0 0 / 0.12);
-  --surface-grad: linear-gradient(var(--surface-hi), var(--surface));
-  --raise-1: inset 0 1px 0 var(--bevel-hi), 0 1px 1px oklch(0% 0 0 / 0.05),
-    0 1px 2px oklch(0% 0 0 / 0.06);
-  --raise-2: inset 0 1px 0 var(--bevel-hi), 0 2px 4px -1px oklch(0% 0 0 / 0.08),
-    0 8px 18px -6px oklch(0% 0 0 / 0.12);
-  --press-in: inset 0 2px 3px oklch(0% 0 0 / 0.1), inset 0 0 0 1px oklch(0% 0 0 / 0.05);
-  --well: inset 0 1px 2px oklch(0% 0 0 / 0.08), inset 0 -1px 0 var(--bevel-hi);
-  --latch: inset 0 1px 3px oklch(40% 0.03 85 / 0.18);
-  --engrave: 0 1px 0 var(--bevel-hi);
-  --shadow-pop: 0 24px 52px -18px oklch(40% 0.03 85 / 0.3), 0 4px 10px oklch(40% 0.03 85 / 0.12);
-
-  /* Pale-plastic parts: bright top, warm-grey side walls (lit ABS in shade). */
-  --specular: oklch(100% 0 0 / 0.95);
-  --key-face:
-    radial-gradient(125% 90% at 50% -10%, oklch(100% 0 0 / 0.8), transparent 62%),
-    linear-gradient(oklch(100% 0 0 / 0.5), oklch(40% 0.02 85 / 0.06));
-  --key-raise:
-    inset 0 1px 0 var(--specular), inset 0 -2px 3px oklch(40% 0.02 85 / 0.12),
-    inset 1px 0 0 oklch(100% 0 0 / 0.5), inset -1px 0 0 oklch(40% 0.02 85 / 0.1),
-    0 1px 0 oklch(78% 0.01 85), 0 2px 0 oklch(73% 0.01 85),
-    0 3px 0 oklch(68% 0.012 85), 0 4px 1px oklch(64% 0.012 85),
-    0 7px 11px -2px oklch(45% 0.02 85 / 0.3);
-  --key-hover:
-    inset 0 1px 0 var(--specular), inset 0 -2px 3px oklch(40% 0.02 85 / 0.1),
-    inset 1px 0 0 oklch(100% 0 0 / 0.6), inset -1px 0 0 oklch(40% 0.02 85 / 0.1),
-    0 1px 0 oklch(78% 0.01 85), 0 2px 0 oklch(73% 0.01 85),
-    0 3px 0 oklch(68% 0.012 85), 0 4px 1px oklch(64% 0.012 85),
-    0 10px 18px -3px oklch(45% 0.02 85 / 0.34);
-  --key-press:
-    inset 0 2px 5px oklch(45% 0.02 85 / 0.28), inset 0 1px 0 oklch(45% 0.02 85 / 0.2),
-    0 1px 0 oklch(80% 0.01 85), 0 1px 2px oklch(45% 0.02 85 / 0.2);
-  --key-travel: 3px;
-  --track:
-    inset 0 2px 4px oklch(45% 0.02 85 / 0.2), inset 0 -1px 0 var(--bevel-hi),
-    inset 0 1px 0 oklch(45% 0.02 85 / 0.15);
-  --lcd-glass: oklch(86% 0.03 150);
-  --lcd-ink: oklch(40% 0.11 152);
-  --lcd-recess:
-    inset 0 2px 5px oklch(45% 0.02 85 / 0.22), inset 0 -1px 0 var(--bevel-hi),
-    0 1px 0 var(--bevel-hi);
-  --screw:
-    radial-gradient(circle at 42% 34%, oklch(100% 0 0 / 0.9), transparent 24%),
-    radial-gradient(circle at 50% 46%,
-      oklch(82% 0.008 85) 0 38%, oklch(72% 0.01 85) 38% 44%,
-      oklch(45% 0.02 85 / 0.5) 45% 49%, transparent 50%);
-
-  --hover: color-mix(in oklch, var(--surface), var(--ink) 6%);
-  --hover-hi: color-mix(in oklch, var(--surface-hi), var(--ink) 6%);
-  --press: color-mix(in oklch, var(--surface), var(--ink) 3%);
-  --hover-film: oklch(0% 0 0 / 0.04);
-}
-
-/* -------------------------------------------------------------------- Base --- */
 @layer base {
-  html {
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    font-feature-settings: 'cv01', 'cv03', 'ss01';
-  }
-
-  body {
-    background: var(--desk);
-    color: var(--ink);
-  }
-
-  ::selection {
-    background: var(--accent-weak);
-    color: var(--ink);
-  }
-
-  /* Tighter, denser code than the prose default. */
-  code,
-  kbd,
-  pre {
-    font-family: var(--font-mono);
-    font-feature-settings: 'zero', 'cv01';
-  }
+  html { background: var(--shell); }
+  body { background: var(--grain), var(--shell); color: var(--ink); font-feature-settings: 'tnum'; }
+  ::selection { background: var(--orange); color: #000; }
+  :focus-visible { outline: 2px solid var(--orange); outline-offset: -3px; }
 }
 
-/* ------------------------------------------------------------ Material kit --- */
-@layer components {
-  /* A moulded, raised face - used for cards, terminals, buttons. */
-  .tr-raise {
-    background-image: var(--surface-grad);
-    box-shadow: var(--raise-1);
-    border: 1px solid var(--line);
-  }
-  .tr-raise-2 {
-    background-image: var(--surface-grad);
-    box-shadow: var(--raise-2);
-    border: 1px solid var(--line);
-  }
-  /* A recessed well - used for tracks, insets, code wells. */
-  .tr-well {
-    background: var(--inset);
-    box-shadow: var(--well);
-    border: 1px solid var(--line);
-  }
+/* -------------------------------------------------------------- materials --- */
 
-  /* An extruded key: a moulded face on ~4px of side wall that casts a shadow on
-     the bench. Hover lifts the cast shadow; pressing drives it DOWN into its
-     housing - walls collapse, face squashes, then springs back. */
-  .tr-key {
-    border: 1px solid var(--line-strong);
-    background-color: var(--surface);
-    background-image: var(--key-face);
-    box-shadow: var(--key-raise);
-    transform-origin: center bottom;
-    transition:
-      background-color var(--dur-1) var(--ease-out),
-      color var(--dur-1) var(--ease-out),
-      box-shadow var(--dur-2) var(--ease-out),
-      transform var(--dur-2) var(--ease-spring);
-  }
-  .tr-key:hover {
-    background-color: var(--hover);
-    box-shadow: var(--key-hover);
-  }
-  .tr-key:active {
-    transform: translateY(var(--key-travel)) scaleY(0.97);
-    background-color: var(--press);
-    box-shadow: var(--key-press);
-    transition-duration: var(--dur-press);
-    transition-timing-function: var(--ease-press);
-  }
+/* A well: milled into the shell. The shaded upper lip and lit lower lip are what
+   make it read as a recess rather than a border. */
+.well {
+  padding: var(--wall);
+  border-radius: var(--well-r);
+  background: var(--bed);
+  box-shadow: inset 0 2px 3px oklch(0% 0 0 / 0.6), 0 1px 0 var(--edge), 0 -1px 0 var(--shade);
+}
+.well { gap: var(--gap); }
 
-  /* A milled channel - holds detented keys (segmented control, preset stacks). */
-  .tr-track {
-    background: var(--inset);
-    box-shadow: var(--track);
-    border: 1px solid oklch(0% 0 0 / 0.35);
-  }
-
-  /* A dark LCD window - recessed glass that text glows faintly off. */
-  .tr-lcd {
-    background: var(--lcd-glass);
-    box-shadow: var(--lcd-recess);
-    color: var(--lcd-ink);
-  }
-
-  /* A countersunk rivet, lit top-left - drop into panel corners. */
-  .tr-screw {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--screw);
-  }
-
-  /* Tiny machined label, etched into the faceplate. */
-  .tr-label {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-    text-shadow: var(--engrave);
-  }
-  /* Hairline grid backdrop, very faint. */
-  .tr-grid {
-    background-image:
-      linear-gradient(to right, var(--line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
-    opacity: 0.4;
-  }
-
-  /* Buttons - real extruded keys. Same recipe as the dashboard's .btn. */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4375rem;
-    height: 2.5rem;
-    padding-inline: 1rem;
-    border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
-    background-color: var(--surface);
-    background-image: var(--key-face);
-    box-shadow: var(--key-raise);
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transform-origin: center bottom;
-    transition:
-      background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out),
-      box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
-  }
-  .btn:hover { background-color: var(--hover); color: var(--ink); box-shadow: var(--key-hover); }
-  .btn:active {
-    transform: translateY(var(--key-travel)) scaleY(0.97);
-    background-color: var(--press);
-    box-shadow: var(--key-press);
-    transition-duration: var(--dur-press);
-    transition-timing-function: var(--ease-press);
-  }
-  .btn-primary {
-    background-color: var(--accent);
-    border-color: color-mix(in oklch, var(--accent), black 22%);
-    color: oklch(99% 0.02 60);
-    text-shadow: 0 1px 1px oklch(0% 0 0 / 0.3);
-  }
-  .btn-primary:hover { background-color: var(--accent-hover); color: oklch(99% 0.02 60); }
-  /* A flush surface marking, no extrusion. */
-  .btn-ghost {
-    border-color: transparent;
-    background-image: none;
-    background-color: transparent;
-    box-shadow: none;
-    color: var(--muted);
-    transform: none;
-  }
-  .btn-ghost:hover { background-color: var(--hover-film); color: var(--ink); box-shadow: none; }
-  .btn-ghost:active { box-shadow: none; transform: translateY(1px); }
-
-  /* A moulded keycap for inline shortcuts. */
-  .kbd {
-    display: inline-block;
-    min-width: 1.25rem;
-    text-align: center;
-    padding: 0.0625rem 0.3125rem;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background-image: var(--surface-grad);
-    box-shadow: var(--raise-1);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    color: var(--muted);
-  }
+.plate {
+  border-radius: var(--r);
+  background: var(--grain), var(--plate);
+  box-shadow: inset 0 1px 0 var(--edge);
 }
 
-/* ====================================================================== Docs prose ===
-   Fumadocs ships a loose default reading rhythm (1rem / 1.75 line-height, 2em
-   heading gaps). The home page is a tight machined faceplate; the docs body must
-   read as the same object. These rules re-skin the article into a dense
-   spec-sheet: a compact type scale, hairline section dividers lit by one
-   anodized tick, inline code as moulded keycaps, and milled tables.
-
-   Scoped to #nd-page so the search popover and home stay untouched. Left
-   unlayered on purpose: Fumadocs' typography lives in the `utilities` layer with
-   :where() (near-zero specificity), so these element selectors win cleanly. */
-#nd-page .prose {
-  font-size: 0.9375rem;
-  line-height: 1.62;
-  color: var(--ink-2);
-}
-#nd-page .prose p {
-  margin: 0.7em 0;
-}
-#nd-page .prose strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-#nd-page .prose a {
-  color: var(--accent-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--accent-line);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-  transition: color var(--dur-1) var(--ease-out);
-}
-#nd-page .prose a:hover {
-  color: var(--accent-hover);
-  text-decoration-color: var(--accent);
-}
-
-/* Section dividers - a hairline across the column, lit at the left by one
-   anodized tick. The signature: every H2 is a labelled track on the faceplate. */
-#nd-page .prose :is(h2, h3, h4) {
-  scroll-margin-top: 5rem;
-  color: var(--ink);
-  letter-spacing: -0.012em;
-}
-#nd-page .prose h2 {
+/* A key is a solid block: a lit cap, a side wall you can see, and the shadow it
+   throws. Pressing moves the block itself, so everything printed on it goes too. */
+.key {
   position: relative;
-  margin: 2em 0 0.6em;
-  padding-top: 1em;
-  border-top: 1px solid var(--line);
-  font-size: 1.2rem;
-  line-height: 1.25;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: calc(var(--unit) - var(--travel));
+  margin-bottom: var(--travel);
+  padding: 0 10px;
+  border-radius: var(--r);
+  background: var(--grain), linear-gradient(var(--key-top), var(--key) 70%);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 -1px 0 oklch(0% 0 0 / 0.08),
+    0 var(--travel) 0 var(--lip),
+    0 calc(var(--travel) + 2px) 3px oklch(0% 0 0 / 0.5);
+  white-space: nowrap;
+  user-select: none;
+  touch-action: manipulation;
+  transition: translate var(--up) var(--ease), box-shadow var(--up) var(--ease), background-color var(--up) var(--ease);
 }
-#nd-page .prose h2::before {
+/* The finger doesn't move with the key; keep the whole seat pressable. */
+.key::before { content: ''; position: absolute; inset: calc(-1 * var(--travel)) 0; }
+.key:hover:not(:disabled) { background: var(--grain), var(--key-top); }
+.key:is([aria-pressed='true'], [aria-selected='true'], [aria-current], [aria-expanded='true'], [data-latched]):not(:disabled) {
+  translate: 0 calc(var(--travel) * 0.6);
+  background: var(--grain), var(--key-down);
+  box-shadow:
+    inset 0 2px 3px -1px var(--shade),
+    inset 0 -1px 0 var(--hair),
+    0 calc(var(--travel) * 0.4) 0 var(--lip);
+}
+.key:is(:active, [data-down]):not(:disabled) {
+  translate: 0 calc(var(--travel) - 0.5px);
+  background: var(--grain), var(--key-down);
+  box-shadow: inset 0 2px 4px -1px var(--shade), inset 0 -1px 0 var(--hair), 0 0.5px 0 var(--lip);
+  transition-duration: var(--down);
+}
+
+/* Latched keys carry a lamp, so "down" is never only a shade of grey. */
+.key:is([aria-pressed='true'], [aria-selected='true'], [aria-current], [data-latched])::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: -1px;
-  width: 28px;
-  height: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-line);
+  top: 5px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 5px color-mix(in oklab, var(--orange), transparent 35%);
 }
-#nd-page .prose > h2:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-#nd-page .prose > h2:first-child::before {
-  display: none;
-}
-#nd-page .prose h3 {
-  margin: 1.5em 0 0.4em;
-  font-size: 1.02rem;
-  font-weight: 600;
-}
-#nd-page .prose h4 {
-  margin: 1.2em 0 0.3em;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--ink-2);
-}
+.key:disabled > * { opacity: 0.38; }
 
-/* Inline code - a small moulded keycap, etched in anodized ink. (Code inside a
-   `pre` is a Shiki block and must keep its own styling, hence :not(pre).) */
-#nd-page .prose :not(pre) > code {
-  padding: 0.08em 0.36em;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--inset);
-  box-shadow: var(--engrave);
-  font-size: 0.84em;
-  font-weight: 450;
-  color: var(--accent-ink);
-}
-#nd-page .prose :not(pre) > code::before,
-#nd-page .prose :not(pre) > code::after {
-  content: none;
-}
+.glass { border-radius: var(--r); background: var(--glass); color: var(--on-glass); }
+.tone-ink { color: var(--ink); }
+.tone-red { color: var(--red); }
+.tone-yellow { color: var(--yellow); }
+.tone-blue { color: var(--blue); }
 
-/* Lists - tight, with quiet milled markers. Glow is reserved for the H2 tick. */
-#nd-page .prose ul,
-#nd-page .prose ol {
-  margin: 0.7em 0;
+/* ------------------------------------------------------------------- name --- */
+
+.logo-mark path, .logo-word circle { fill: var(--ink); }
+.logo-word path { fill: none; stroke: var(--ink); stroke-width: 1.7; }
+.logo-mark { transition: rotate 900ms var(--ease); }
+.lockup { display: inline-flex; align-items: center; gap: 12px; }
+.lockup .logo-word { translate: 0 1px; }
+:is(a:hover > .lockup, .lockup:hover) .logo-mark { rotate: -360deg; }
+
+/* ------------------------------------------------------------------- home --- */
+
+.chassis { display: grid; gap: clamp(48px, 8vw, 120px); max-width: 1680px; margin: 0 auto; padding: var(--body) clamp(12px, 2vw, 32px) 32px; font-size: var(--t2); line-height: 1.4; }
+.chassis > main { display: grid; gap: clamp(64px, 9vw, 140px); min-width: 0; }
+.chassis h2 { font-size: var(--t4); font-weight: 300; line-height: 1.1; letter-spacing: -0.01em; }
+
+.faceplate { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+.faceplate nav { display: flex; }
+.faceplate nav .icon-key { width: 44px; padding: 0; }
+.faceplate [data-theme-toggle] { padding-inline: 8px; border: 0; }
+.faceplate [data-theme-toggle] svg { fill: none; border-radius: 3px; }
+
+.hero { display: grid; gap: clamp(28px, 3.4vw, 52px); container-type: inline-size; }
+/* One line, cut to the width of the shell. */
+.hero h1 { margin-left: -0.05em; font-size: 13.3cqw; font-weight: 250; line-height: 0.84; letter-spacing: -0.055em; white-space: nowrap; }
+.hero-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: end; gap: 32px; }
+.hero-foot p { max-width: 40ch; font-size: var(--t3); font-weight: 300; line-height: 1.35; color: var(--ink-2); }
+.hero-keys { display: grid; grid-template-columns: 148px minmax(0, 1fr); height: 82px; }
+.hero-keys .key { --travel: 7px; justify-content: space-between; padding: 0 18px; }
+.hero-keys .key svg { order: 1; }
+.command { display: flex; align-items: center; gap: 20px; min-width: 0; padding: 0 18px; }
+.command code { flex: 1; min-width: 0; overflow-x: auto; font-size: 0.92em; white-space: nowrap; scrollbar-width: none; }
+.command button { color: var(--on-glass-2); cursor: pointer; }
+.command button:hover { color: var(--on-glass); }
+
+/* the working example */
+.instrument { display: grid; gap: var(--body); }
+.instrument > .well { min-width: 0; }
+.screen { overflow: hidden; }
+.screen-head { display: flex; gap: 10px; height: 44px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--glass-2); }
+.screen-head span + span { color: var(--on-glass-2); }
+.screen-view { position: relative; width: min(100%, 1180px); aspect-ratio: 2 / 1; margin: 0 auto; background: #f1f0ec; color: #161615; container-type: inline-size; }
+
+.pointer { position: absolute; width: max(18px, 2.4cqw); overflow: visible; fill: #161615; stroke: #fff; stroke-width: 1.4; }
+.pointer circle { fill: var(--orange); stroke: none; opacity: 0; transform-origin: 3px 3px; }
+.pointer[data-pressed] circle { opacity: 0.55; }
+
+/* Placed in percentages, because the pointer's path is: it must land on the
+   button at every size. */
+.shop { height: 100%; font-size: max(10px, 1.5cqw); line-height: 1.4; }
+.shop-head { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 16%; padding: 0 5%; border-bottom: 1px solid #161615; }
+.shop h3 { position: absolute; left: 5%; top: 21%; font-size: 1.9em; font-weight: 300; line-height: 1; }
+.shop-label { position: absolute; left: 5%; translate: 0 -100%; color: #63625d; }
+.shop-field, .shop-button { position: absolute; left: 5%; width: 47%; height: 9%; display: flex; align-items: center; border-radius: 3px; }
+.shop-field { padding: 0.35em 0.8em 0; background: #e0dfd9; letter-spacing: 0.12em; overflow: hidden; }
+.shop-button { top: 76%; height: 10%; justify-content: center; background: #161615; color: #fff; }
+.shop-order { position: absolute; left: 62%; right: 5%; top: 21%; padding: 0.4em 1.2em; border-radius: 3px; background: #fbfaf7; }
+.shop-order p { display: flex; justify-content: space-between; padding: 0.8em 0; }
+.shop-order p + p, .shop-help p + p { border-top: 1px solid #d3d2cc; }
+.shop-help { position: absolute; inset: 36% 5% auto; }
+.shop-help p { padding: 0.8em 0; }
+
+.mini-deck { display: grid; grid-template: var(--deck-h) / var(--deck-h) 96px minmax(0, 1fr); }
+.mini-reel { display: grid; place-items: center; }
+.deck .key { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 12px 12px 11px; }
+.deck .key-tall { --travel: 9px; padding: 16px 14px 14px; }
+/* The one key you reach for without looking: the shell's ink, and its light. */
+.deck .key-play {
+  --key: oklch(23% var(--c) var(--h));
+  --key-top: oklch(31% var(--c) var(--h));
+  --key-down: oklch(18% var(--c) var(--h));
+  --lip: oklch(9% var(--c) var(--h));
+  --edge: oklch(100% 0 0 / 0.22);
+  color: var(--on-glass);
 }
-#nd-page .prose li {
-  margin: 0.26em 0;
+.dark .deck .key-play {
+  --key: oklch(86% var(--c) var(--h));
+  --key-top: oklch(94% var(--c) var(--h));
+  --key-down: oklch(78% var(--c) var(--h));
+  --lip: oklch(58% var(--c) var(--h));
+  --edge: oklch(100% 0 0 / 0.8);
+  color: #161615;
 }
-#nd-page .prose ul {
-  list-style: none;
-  padding-left: 1.1em;
-}
-#nd-page .prose ul > li {
-  position: relative;
-}
-#nd-page .prose ul > li::before {
-  content: '';
+.deck .key-play::after { top: 22px; right: 14px; width: 6px; height: 6px; }
+.legend { display: flex; gap: 5px; font-size: var(--t1); line-height: 1; color: var(--ink-2); }
+.deck .legend kbd { font-size: var(--t2); }
+.key-play .legend, .key-play .legend kbd { color: inherit; }
+
+/* The reel: one piece of spun metal in a black seat, with an orange hand, a hollow
+   at the centre and a dimple for a fingertip. Light belongs to the room, so the
+   sheen and the shading of both hollows stay put while the hand goes round. */
+.reel { position: relative; width: calc(var(--deck-h) - 14px); aspect-ratio: 1; cursor: grab; touch-action: none; }
+.reel[data-held] { cursor: grabbing; }
+.reel[data-disabled] { cursor: default; }
+.reel-scale { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reel-scale line { stroke: var(--ink); stroke-width: 0.8; }
+.reel-disc {
   position: absolute;
-  left: -1.05em;
-  top: 0.62em;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--line-strong);
+  inset: 7.5%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, oklch(0% 0 0 / 0.035) 0 0.5px, transparent 0.5px 2px),
+    conic-gradient(from 0deg,
+      var(--metal-2), var(--metal-1) 6%, var(--metal-1) 9%, var(--metal-2) 19%,
+      var(--metal-1) 30%, var(--metal-2) 43%, var(--metal-1) 55%, var(--metal-2) 68%,
+      var(--metal-1) 80%, var(--metal-2) 95%, var(--metal-2));
+  box-shadow: 0 0 0 1.5px var(--seat), 0 2px 0 1px var(--edge), inset 0 1px 0 var(--edge), inset 0 -1px 1px var(--shade);
+  transition: scale var(--up) var(--ease);
 }
-#nd-page .prose ol {
-  padding-left: 1.4em;
+.reel[data-held] .reel-disc { scale: 0.99; transition-duration: var(--down); }
+.reel-turn { position: absolute; inset: 0; rotate: var(--turn, 0deg); }
+.reel-line { position: absolute; top: 4%; left: calc(50% - 1.25px); width: 2.5px; height: 19.5%; border-radius: 2px; background: var(--orange); }
+.reel-hub, .reel-dimple {
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(var(--metal-2), var(--metal-1));
+  box-shadow: inset 0 1px 2px var(--shade), 0 1px 0 var(--edge), 0 0 0 0.5px var(--shade);
 }
-#nd-page .prose ol > li::marker {
-  font-family: var(--font-mono);
-  font-size: 0.82em;
-  font-variant-numeric: tabular-nums;
-  color: var(--faint);
+.reel-hub { inset: 36%; }
+.reel-dimple { top: 77.5%; left: 43.5%; width: 13%; height: 13%; rotate: calc(-1 * var(--turn, 0deg)); }
+
+.mini-tape { display: grid; grid-template: 36px minmax(0, 1fr) / 38px minmax(0, 1fr); gap: 12px 0; padding: 16px 18px 14px; }
+.mini-tape-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; white-space: nowrap; }
+.mini-clock { font-size: var(--t4); font-weight: 200; }
+.mini-note { overflow: hidden; text-overflow: ellipsis; color: var(--on-glass-2); }
+.mini-note strong { font-weight: 400; color: var(--on-glass); }
+.mini-names { display: grid; grid-template-rows: repeat(5, 1fr); align-items: center; font-size: var(--t1); line-height: 1; color: var(--on-glass-2); }
+.mini-lanes { position: relative; display: grid; grid-template-rows: repeat(5, 1fr); cursor: crosshair; touch-action: none; }
+.mini-lanes:focus-visible { outline-offset: 3px; }
+.mini-lane { position: relative; background: linear-gradient(var(--glass-3), var(--glass-3)) center / 100% 1px no-repeat; }
+.mini-lane i { position: absolute; top: 50%; translate: -50% -50%; background: currentColor; }
+.m-square, .m-triangle, .m-circle { width: 8px; height: 8px; }
+.m-triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.m-circle { border-radius: 50%; }
+.m-dot { width: 3px; height: 3px; border-radius: 50%; }
+.m-dash { width: 1.5px; height: 7px; }
+.mini-lane .m-bar { height: 4px; translate: 0 -50%; }
+.mini-played { position: absolute; inset: 0 auto 0 0; background: var(--glass-2); }
+.mini-now { position: absolute; inset: -3px auto; width: 2px; margin-left: -1px; background: var(--orange); box-shadow: 0 0 10px color-mix(in oklab, var(--orange), transparent 55%); }
+.mini-now::before { content: ''; position: absolute; top: -5px; left: -4px; border: 5px solid transparent; border-top: 6px solid var(--orange); border-bottom: 0; }
+
+/* the parts, printed straight on the shell */
+.parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); }
+.part { padding-top: 24px; border-top: 1px solid var(--ink); }
+.part svg { width: 100%; max-width: 280px; fill: none; stroke: var(--ink); stroke-width: 1.25; }
+.part svg .is-faint { stroke: var(--hair); stroke-width: 2; }
+.part svg .is-now { stroke: var(--orange); stroke-width: 1.75; }
+.part svg .is-red { stroke: var(--red); }
+.part svg .is-ink { fill: var(--ink); stroke: none; }
+.part svg [class^='tone'] { fill: currentColor; stroke: none; }
+.part svg path.tone-yellow { stroke: var(--ink); stroke-width: 1; }
+.part h2 { margin-top: 36px; font-size: var(--t3); }
+.part p, .chassis .note { margin-top: 8px; max-width: 42ch; color: var(--ink-2); }
+
+.flow .path-frame { margin-top: 44px; }
+
+/* The name, as wide as the shell. */
+.colophon { display: grid; gap: 28px; }
+.colophon .logo-word { width: 100%; height: auto; }
+.colophon nav { display: flex; gap: 24px; color: var(--ink-2); }
+.colophon nav span { margin-right: auto; }
+.colophon a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ------------------------------------------------------------------ brand --- */
+
+.brand-mark { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 96px); }
+.brand-mark h1 { font-size: clamp(2.75rem, 6vw, 5.5rem); font-weight: 250; line-height: 0.95; letter-spacing: -0.045em; text-wrap: balance; }
+.brand-mark p { max-width: 44ch; margin-top: 24px; font-size: var(--t3); font-weight: 300; line-height: 1.4; color: var(--ink-2); }
+.plan { width: 100%; fill: none; stroke: var(--ink-2); stroke-width: 0.06; overflow: visible; }
+.plan .is-ink { fill: var(--ink); stroke: none; }
+.plan .on-ink { stroke: var(--plate); opacity: 0.6; }
+.plan text { fill: var(--ink-2); stroke: none; font-size: 0.72px; }
+.plan-word { stroke-width: 0.16; }
+.plan-word .is-letter { stroke: var(--ink); stroke-width: 1.7; opacity: 0.16; }
+.plan-word .is-bowl { stroke: var(--orange); stroke-width: 1.7; }
+.brand-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(20px, 3vw, 48px); padding-top: 24px; border-top: 1px solid var(--ink); }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.swatches > div { display: flex; flex-direction: column; justify-content: space-between; min-height: 200px; padding: 16px; border-radius: var(--r); background: var(--grain), currentColor; }
+.swatches :is(p, svg) { color: #161615; fill: currentColor; }
+.coats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.coats > div { display: grid; place-items: center; height: 148px; border-radius: var(--r); background: var(--grain), var(--plate); box-shadow: inset 0 1px 0 var(--edge); }
+.files { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.files .key { --travel: 6px; min-height: 72px; }
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(20px, 3vw, 48px); color: var(--ink-2); }
+.rules strong { display: block; font-weight: 500; color: var(--ink); }
+
+/* the signal path */
+.path-frame { container-type: inline-size; margin: 28px 0; font-size: var(--t2); line-height: 1.4; }
+.path { display: grid; }
+.path li { position: relative; padding: 0 0 22px 28px; }
+.path li::before { content: ''; position: absolute; left: 0; top: 4px; width: 11px; height: 11px; border: 1.25px solid var(--ink); border-radius: 50%; }
+.path li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 15px; bottom: -4px; width: 1.25px; background: var(--ink); }
+.path li:last-child { padding-bottom: 0; }
+.path li:last-child::before { background: var(--ink); }
+.path strong { display: block; font-weight: 500; color: var(--ink); }
+.path span { color: var(--ink-2); }
+@container (min-width: 860px) {
+  .path { grid-template-columns: repeat(5, 1fr); }
+  .path li { padding: 26px 24px 0 0; }
+  .path li::before { top: 0; }
+  .path li:not(:last-child)::after { left: 11px; right: 0; top: 5px; bottom: auto; width: auto; height: 1.25px; }
 }
 
-/* Tables - a milled spec sheet: engraved mono header, hairline rows, hover film. */
-#nd-page .prose table {
-  display: table;
-  width: 100%;
-  margin: 1.1em 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  box-shadow: var(--raise-1);
-  font-size: 0.84rem;
-}
-#nd-page .prose thead th {
-  padding: 0.5em 0.7em;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-align: left;
-}
-#nd-page .prose tbody td {
-  padding: 0.45em 0.7em;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
-  vertical-align: top;
-}
-#nd-page .prose tbody tr:first-child td {
-  border-top: 0;
-}
-#nd-page .prose tbody tr:hover td {
-  background: var(--hover-film);
-}
+/* ----------------------------------------------------------------- manual --- */
 
-/* Quotes and rules - one engraved rail, one engraved line. */
-#nd-page .prose blockquote {
-  margin: 1em 0;
-  padding: 0.6em 0.85em;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--muted);
-  font-style: normal;
-}
-#nd-page .prose blockquote p {
-  margin: 0.4em 0;
-}
-#nd-page .prose hr {
-  margin: 1.6em 0;
-  border: 0;
-  height: 1px;
-  background: var(--line);
-  box-shadow: var(--engrave);
-}
+/* The sidebar is the shelf; the open page is the loaded one, so it is glass. */
+#nd-sidebar { background: var(--shell); border-color: var(--bed); border-inline-end-width: 2px; }
+#nd-sidebar a[data-active='true'] { background: var(--glass); color: var(--on-glass); }
+#nd-sidebar a, #nd-sidebar button, #nd-sidebar p, #nd-toc, #nd-page h1, #nd-page .prose :is(h2, h3, h4) { text-transform: lowercase; }
+#nd-sidebar p { font-weight: 400; color: var(--ink-2); }
+#nd-docs-layout, #nd-page { background: var(--plate); }
 
-/* Page title - tighten the tracking to match the machined display type. */
-#nd-page h1 {
-  letter-spacing: -0.02em;
+#nd-page > article > :first-child:not(h1) { font-weight: 400; text-transform: lowercase; color: var(--ink-2); }
+#nd-page h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 300; line-height: 1; letter-spacing: -0.035em; }
+#nd-page h1 + p { margin-bottom: 20px; font-size: var(--t3); font-weight: 300; line-height: 1.35; }
+
+#nd-page .prose { font-size: 0.9375rem; line-height: 1.6; color: var(--ink); }
+#nd-page .prose p { margin: 0.8em 0; }
+#nd-page .prose strong { font-weight: 500; color: inherit; }
+#nd-page .prose :is(p, li, td) > a { font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#nd-page .prose :is(p, li, td) > a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--orange); }
+
+#nd-page .prose :is(h2, h3, h4) { scroll-margin-top: 5rem; font-weight: 400; color: var(--ink); }
+#nd-page .prose :is(h2, h3, h4) code { text-transform: none; }
+#nd-page .prose h2 { margin: 2.4em 0 0.5em; padding-top: 0.7em; border-top: 1px solid var(--ink); font-size: 1.5rem; font-weight: 300; line-height: 1.2; letter-spacing: -0.01em; }
+#nd-page .prose h3 { margin: 1.8em 0 0.4em; font-size: 1.0625rem; font-weight: 500; }
+#nd-page .prose h4 { margin: 1.4em 0 0.3em; font-size: inherit; font-weight: 500; }
+
+#nd-page .prose :not(pre) > code { overflow-wrap: anywhere; padding: 0.1em 0.35em; border: 0; border-radius: 3px; background: var(--key-down); font-size: 0.86em; font-weight: 400; color: var(--ink); }
+#nd-page .prose :not(pre) > code::before, #nd-page .prose :not(pre) > code::after { content: none; }
+#nd-page .prose a code { text-decoration: inherit; }
+
+#nd-page .prose :is(ul, ol) { margin: 0.8em 0; }
+#nd-page .prose li { margin: 0.35em 0; }
+#nd-page .prose li::marker { color: var(--ink-2); }
+
+#nd-page .prose table { display: table; width: 100%; margin: 1.4em 0; border: 0; border-radius: 0; border-collapse: collapse; background: none; font-size: var(--t2); }
+#nd-page .prose table caption { padding-bottom: 8px; text-align: left; color: var(--ink-2); }
+#nd-page .prose :is(th, td) { padding: 9px 16px 9px 0; border: 0; border-top: 1px solid var(--hair); background: none; text-align: left; vertical-align: top; font-weight: 400; }
+#nd-page .prose thead th { border-top: 0; color: var(--ink-2); text-transform: lowercase; }
+#nd-page .prose thead + tbody tr:first-child td, #nd-page .prose caption + tbody tr:first-child > * { border-top: 1px solid var(--ink); }
+
+#nd-page .prose blockquote { padding-left: 16px; border-left: 1.25px solid var(--ink); font-style: normal; color: var(--ink-2); }
+#nd-page .prose img { border: 0; border-radius: 6px; }
+#nd-page .prose figure:not(:has(img)) { margin: 1.2em 0; border: 0; border-radius: var(--r); box-shadow: none; }
+
+/* Code is live text, so it is always on glass, in either light. Shiki prints
+   both palettes as variables; take the dark one. */
+#nd-page figure.shiki, .code-group > [role='tabpanel'] { background: var(--glass); color: var(--on-glass); }
+#nd-page figure.shiki pre { padding: 16px; background: none; }
+#nd-page figure.shiki code span { color: var(--shiki-dark); }
+#nd-page figure.shiki > div:not(:has(pre)) { background: none; backdrop-filter: none; }
+.copy { padding: 4px 8px; border-radius: 3px; background: var(--glass); font-size: var(--t1); color: var(--on-glass-2); cursor: pointer; }
+.copy:hover { color: var(--on-glass); background: var(--glass-2); }
+
+.code-group { display: grid; grid-template-columns: minmax(0, 1fr); margin: 1.4em 0; }
+.code-group > [role='tablist'] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); }
+.code-group .key { text-transform: lowercase; }
+.code-group > [role='tabpanel'] { border-radius: var(--r); }
+#nd-page .prose .code-group figure { margin: 0; }
+.code-group figure + figure { border-top: 1px solid var(--glass-2); }
+
+.callout { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 14px; margin: 1.6em 0; padding: 14px 0; border-block: 1px solid var(--hair); }
+.callout .mark { width: 12px; height: 12px; margin-top: 6px; fill: currentColor; overflow: visible; }
+.callout .mark.tone-yellow { stroke: var(--ink); stroke-width: 1; }
+#nd-page .prose .callout p { margin: 0; }
+#nd-page .prose .callout p + p { margin-top: 0.3em; }
+#nd-page .prose .callout .callout-title { font-weight: 500; }
+
+.feature { padding: 14px 0; border-top: 1px solid var(--ink); }
+.feature strong { display: block; text-transform: lowercase; }
+#nd-page .prose .feature p { margin: 0.2em 0 0; color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- compact --- */
+
+@media (max-width: 960px) {
+  .parts { grid-template-columns: 1fr 1fr; }
+  .hero-foot, .brand-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 640px) {
+  :root { --body: 8px; }
+  .faceplate { flex-wrap: wrap; }
+  .faceplate nav { width: 100%; }
+  .faceplate nav > * { flex: 1 0 auto; }
+  .hero h1 { font-size: 25.4cqw; white-space: normal; }
+  .hero-keys { grid-template: 72px 52px / minmax(0, 1fr); height: auto; }
+  .screen-view { aspect-ratio: 4 / 3; }
+  .mini-deck { grid-template: 160px 156px / 156px minmax(0, 1fr); }
+  .mini-tape { grid-area: 1 / 1 / 2 / -1; }
+  .reel { width: 144px; }
+  .part h2 { margin-top: 20px; }
+  .brand-mark { grid-template-columns: minmax(0, 1fr); }
+  .swatches, .coats, .files { grid-template-columns: 1fr 1fr; }
+  .swatches > div { min-height: 132px; }
+  .rules { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
-  }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .key, .glass, .plate, .well { border: 1px solid; }
+  .callout .mark, .mini-lane i, .mini-now, .reel, .logo-mark, .swatches > div { forced-color-adjust: none; }
 }

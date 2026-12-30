@@ -2,14 +2,16 @@
 
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main className="page-msg">
-      <h1 className="page-title">Something went wrong</h1>
-      <p className="muted">
-        TinyReplay hit an unexpected error. Your recordings are safe. Reload the dashboard to try again.
-      </p>
-      <button type="button" className="btn btn-primary" onClick={reset}>
-        Reload dashboard
-      </button>
-    </main>
+    <div className="chassis" data-view="message">
+      <div className="bed">
+        <main className="glass stage">
+          <div className="stage-message" role="alert">
+            <h1>something jammed</h1>
+            <p>the recordings are safe. reload to carry on.</p>
+            <button type="button" className="glass-key" onClick={reset}>reload</button>
+          </div>
+        </main>
+      </div>
+    </div>
   );
 }

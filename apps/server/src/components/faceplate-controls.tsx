@@ -1,153 +1,146 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MonitorIcon, SunIcon, MoonIcon, AlertIcon, SettingsIcon } from './icons';
-import { THEME_PREFS, isThemePref, applyTheme, type ThemePref } from '@/lib/theme';
+import { AutoIcon, SunIcon, MoonIcon, SettingsIcon } from './icons';
+import { Mark } from './instrument/Mark';
+import { formatBytes } from '@/lib/format';
+import { APPEARANCE_EVENT, THEME_PREFS, isThemePref, applyTheme, resolveTheme, type ThemePref } from '@/lib/theme';
 
-// ---- Store health: one poll, shared by the lamp and the banner -------------
-
-type HealthStatus = 'unknown' | 'ok' | 'degraded' | 'failing' | 'offline';
+type StoreState = 'unknown' | 'ok' | 'degraded' | 'failing' | 'offline';
 
 interface Health {
-  status: HealthStatus;
+  status: StoreState;
   sizeBytes?: number;
   freeBytes?: number | null;
   sessions?: number;
 }
 
-const HealthContext = createContext<Health>({ status: 'unknown' });
-const useHealth = () => useContext(HealthContext);
+const POLL_MS = 30_000;
 
-function fmtBytes(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
-  if (n >= 1e6) return `${Math.round(n / 1e6)} MB`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} KB`;
-  return `${n} B`;
-}
+/** The last answer, kept across page changes so the strip never blinks empty. */
+let lastHealth: Health = { status: 'unknown' };
 
-/** Polls /api/health every 30s and shares the result. Network failure ⇒ offline;
- *  a 500 ⇒ failing; otherwise the server's own status verdict. */
-export function HealthProvider({ children }: { children: ReactNode }) {
-  const [health, setHealth] = useState<Health>({ status: 'unknown' });
+const FAULT: Partial<Record<StoreState, { text: string; shape: 'triangle' | 'circle'; tone: 'yellow' | 'red' }>> = {
+  degraded: { text: 'disk is nearly full. new recordings may be lost.', shape: 'triangle', tone: 'yellow' },
+  failing: { text: 'storage is failing. new recordings may not be saved.', shape: 'circle', tone: 'red' },
+  offline: { text: 'the server is not answering.', shape: 'circle', tone: 'red' },
+};
+
+/** The strip of glass in the faceplate: what the store holds, or what is wrong
+ *  with it. Polls /api/health. No answer means offline, a 500 means failing,
+ *  otherwise it is the server's own verdict. */
+export function StoreStatus() {
+  const [h, setHealth] = useState<Health>(lastHealth);
 
   useEffect(() => {
     let alive = true;
     const ping = async () => {
+      let next: Health;
       try {
         const r = await fetch('/api/health', { cache: 'no-store' });
-        if (!alive) return;
-        if (!r.ok) {
-          setHealth({ status: 'failing' });
-          return;
-        }
-        const d = await r.json();
-        setHealth({
-          status: (d.status as HealthStatus) ?? 'ok',
-          sizeBytes: d.sizeBytes,
-          freeBytes: d.freeBytes,
-          sessions: d.sessions,
-        });
+        next = r.ok ? { status: 'ok', ...(await r.json()) } : { status: 'failing' };
       } catch {
-        if (alive) setHealth({ status: 'offline' });
+        next = { status: 'offline' };
       }
+      lastHealth = next;
+      if (alive) setHealth(next);
     };
     ping();
-    const id = setInterval(ping, 30_000);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
+    const id = setInterval(ping, POLL_MS);
+    return () => { alive = false; clearInterval(id); };
   }, []);
 
-  return <HealthContext.Provider value={health}>{children}</HealthContext.Provider>;
-}
-
-
-/** Honest failure surface: one line under the faceplate, only when the store is
- *  degraded or failing. */
-export function HealthBanner() {
-  const h = useHealth();
-  if (h.status !== 'degraded' && h.status !== 'failing') return null;
-  const failing = h.status === 'failing';
-  const free = h.freeBytes != null ? ` ${fmtBytes(h.freeBytes)} free.` : '';
+  const fault = FAULT[h.status];
+  if (fault) {
+    return (
+      <div className="store is-fault" role="alert">
+        <Mark shape={fault.shape} tone={fault.tone} />
+        <span>{fault.text}{h.freeBytes != null ? ` ${formatBytes(h.freeBytes)} free.` : ''}</span>
+        {h.status === 'offline' ? null : <Link href="/settings">manage storage</Link>}
+      </div>
+    );
+  }
   return (
-    <div className={`health-banner${failing ? ' is-fail' : ''}`} role="alert">
-      <AlertIcon size={14} aria-hidden="true" />
-      <span>
-        {failing
-          ? `Storage failing - new recordings may not be saved.${free}`
-          : `Low disk space - recordings may soon stop saving.${free}`}
-      </span>
-      <Link href="/settings" className="health-banner-link">
-        Manage storage
-      </Link>
+    <div className="store">
+      {h.sessions === undefined ? null : (
+        <>
+          <span><strong>{h.sessions.toLocaleString()}</strong> {h.sessions === 1 ? 'recording' : 'recordings'}</span>
+          <span><strong>{formatBytes(h.sizeBytes ?? 0)}</strong> stored</span>
+          {h.freeBytes != null ? <span><strong>{formatBytes(h.freeBytes)}</strong> free</span> : null}
+        </>
+      )}
     </div>
   );
 }
 
-/** Settings gear for the faceplate right zone; seated when on the route. */
-export function SettingsLink() {
-  const path = usePathname();
+export function SettingsKey() {
+  const on = usePathname().startsWith('/settings');
   return (
-    <Link
-      href="/settings"
-      className="fp-icon-link"
-      aria-label="Settings"
-      aria-current={path.startsWith('/settings') ? 'page' : undefined}
-    >
-      <SettingsIcon size={16} />
+    <Link href="/settings" className="key" aria-label="settings" title="settings" aria-current={on ? 'page' : undefined}>
+      <SettingsIcon />
     </Link>
   );
 }
 
-const THEME_META: Record<ThemePref, { label: string; Icon: typeof MonitorIcon }> = {
-  system: { label: 'System theme', Icon: MonitorIcon },
-  light: { label: 'Light theme', Icon: SunIcon },
-  dark: { label: 'Dark theme', Icon: MoonIcon },
+const THEME_META: Record<ThemePref, { label: string; Icon: typeof AutoIcon }> = {
+  system: { label: 'auto', Icon: AutoIcon },
+  light: { label: 'light', Icon: SunIcon },
+  dark: { label: 'dark', Icon: MoonIcon },
 };
 
-/** A milled three-position switch: System / Light / Dark. Writes the cookie and
- *  drives `data-theme` live; the stage follows the theme too. */
-export function ThemeControl() {
-  const [pref, setPref] = useState<ThemePref>('system');
+function useThemePref(): ThemePref | null {
+  const [pref, setPref] = useState<ThemePref | null>(null);
 
-  // Hydrate from the attribute the pre-paint script already resolved.
+  // Read back what the pre-paint script resolved, and follow changes made from
+  // any other control.
   useEffect(() => {
-    const attr = document.documentElement.getAttribute('data-theme-pref');
-    if (isThemePref(attr ?? undefined)) setPref(attr as ThemePref);
+    const el = document.documentElement;
+    const read = () => {
+      const attr = el.getAttribute('data-theme-pref');
+      if (isThemePref(attr)) setPref(attr);
+    };
+    read();
+    el.addEventListener(APPEARANCE_EVENT, read);
+    return () => el.removeEventListener(APPEARANCE_EVENT, read);
   }, []);
 
   // While following the OS, react to OS changes live.
   useEffect(() => {
     if (pref !== 'system') return;
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => document.documentElement.setAttribute('data-theme', mq.matches ? 'dark' : 'light');
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
+    const follow = () => document.documentElement.setAttribute('data-theme', resolveTheme('system'));
+    mq.addEventListener('change', follow);
+    return () => mq.removeEventListener('change', follow);
   }, [pref]);
 
-  const choose = (next: ThemePref) => {
-    setPref(next);
-    applyTheme(next);
-  };
+  return pref;
+}
 
+/** One key that steps through the three lightings. Settings has them side by side. */
+export function LightKey() {
+  const pref = useThemePref() ?? 'system';
+  const { label, Icon } = THEME_META[pref];
+  const next = THEME_PREFS[(THEME_PREFS.indexOf(pref) + 1) % THEME_PREFS.length];
   return (
-    <div className="fp-theme" role="group" aria-label="Theme">
+    <button type="button" className="key" aria-label={`lighting, now ${label}`} title={`lighting: ${label}`} onClick={() => applyTheme(next)}>
+      <Icon />
+    </button>
+  );
+}
+
+/** Three interlocked keys: pressing one releases the others. */
+export function ThemeKeys() {
+  const pref = useThemePref();
+  return (
+    <div className="key-row theme-keys" role="group" aria-label="lighting">
       {THEME_PREFS.map((p) => {
         const { label, Icon } = THEME_META[p];
         return (
-          <button
-            key={p}
-            type="button"
-            className="fp-seg"
-            aria-pressed={pref === p}
-            aria-label={label}
-            title={label}
-            onClick={() => choose(p)}
-          >
-            <Icon size={14} />
+          <button key={p} type="button" className="key" aria-pressed={pref === p} onClick={() => applyTheme(p)}>
+            <Icon />
+            {label}
           </button>
         );
       })}

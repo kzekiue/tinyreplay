@@ -1,3 +1,4 @@
+import { DEFAULT_ZONE, dayStart } from './zone';
 import { getDb } from './db';
 import { log } from './log';
 
@@ -208,6 +209,30 @@ export function listProjectStats(): ProjectStat[] {
     .all() as ProjectStat[];
 }
 
+const SLOT_MS = 900_000;
+
+export interface ActivitySlot {
+  at: number;
+  count: number;
+  errors: number;
+}
+
+/** Recordings since `since`, counted per quarter hour: fine enough to be sorted
+ *  into local hours in any time zone. `errors` counts sessions with any error. */
+export function listActivity(since: number): ActivitySlot[] {
+  return getDb()
+    .prepare(
+      `SELECT CAST(started_at / ${SLOT_MS} AS INTEGER) * ${SLOT_MS} AS at,
+              COUNT(*) AS count,
+              SUM(CASE WHEN error_count > 0 THEN 1 ELSE 0 END) AS errors
+         FROM sessions
+        WHERE started_at >= ?
+        GROUP BY at
+        ORDER BY at`,
+    )
+    .all(since) as ActivitySlot[];
+}
+
 /** Delete sessions by id (and their events via ON DELETE CASCADE). Idempotent -
  *  unknown ids match nothing. Returns the number of sessions removed. */
 export function deleteSessions(ids: string[]): number {
@@ -249,6 +274,7 @@ const UNIT_MS: Record<string, number> = { d: 86_400_000, h: 3_600_000, m: 60_000
 function buildFilter(
   query: string,
   now = Date.now(), // injectable for deterministic tests
+  zone = DEFAULT_ZONE,
 ): { where: string; params: (string | number)[] } {
   const clauses: string[] = [];
   const params: (string | number)[] = [];
@@ -280,11 +306,11 @@ function buildFilter(
       continue;
     }
     if (m && (field === 'after' || field === 'before')) {
-      const t = Date.parse(m[3]); // YYYY-MM-DD → UTC midnight
+      // `before` is inclusive of the whole named day.
+      const t = dayStart(m[3], zone, field === 'after' ? 0 : 1);
       if (!Number.isNaN(t)) {
-        // `before` is inclusive of the whole named day.
         clauses.push(field === 'after' ? 'started_at >= ?' : 'started_at < ?');
-        params.push(field === 'after' ? t : t + 86_400_000);
+        params.push(t);
         continue;
       }
     }
@@ -312,16 +338,16 @@ function buildFilter(
  * Search sessions. Empty term behaves like `listSessions`. See `buildFilter` for
  * the supported `field:value` tokens; read-only, all values bound as parameters.
  */
-export function searchSessions(query: string, limit: number, offset: number): SessionRow[] {
-  const { where, params } = buildFilter(query);
+export function searchSessions(query: string, limit: number, offset: number, zone?: string): SessionRow[] {
+  const { where, params } = buildFilter(query, undefined, zone);
   return getDb()
     .prepare(`SELECT * FROM sessions WHERE ${where} ORDER BY started_at DESC LIMIT ? OFFSET ?`)
     .all(...params, limit, offset) as SessionRow[];
 }
 
 /** Count of sessions matching a search term (empty term = total count). */
-export function countSearchSessions(query: string): number {
-  const { where, params } = buildFilter(query);
+export function countSearchSessions(query: string, zone?: string): number {
+  const { where, params } = buildFilter(query, undefined, zone);
   const row = getDb()
     .prepare(`SELECT COUNT(*) AS n FROM sessions WHERE ${where}`)
     .get(...params) as { n: number };

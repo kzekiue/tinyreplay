@@ -4,13 +4,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ShareIcon, CopyIcon, CheckIcon, ClockIcon, DownloadIcon } from '@/components/icons';
 import { formatClock } from '@/lib/format';
 
-/** Session-contextual share menu. Native popover → renders in the top layer, so
- *  the stage's `overflow: hidden` can't clip it. Positioned to the trigger on
- *  open (no CSS anchor-positioning dependency). */
+/** Share key and its tray. A native popover renders in the top layer, so nothing
+ *  can clip it. It is placed from the key on open: above, or below if there is no
+ *  room. */
 export function SharePopover({
-  sessionId,
-  time,
-  events,
+  sessionId, time, events,
 }: {
   sessionId: string;
   time: number;
@@ -18,10 +16,9 @@ export function SharePopover({
 }) {
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState<'link' | 'time' | null>(null);
+  const [copied, setCopied] = useState<'link' | 'time' | 'failed' | null>(null);
   const popId = useId();
 
-  // Position the popover under/right-aligned to the trigger each time it opens.
   useEffect(() => {
     const pop = popRef.current;
     const btn = btnRef.current;
@@ -29,8 +26,9 @@ export function SharePopover({
     const onToggle = (e: Event) => {
       if ((e as ToggleEvent).newState !== 'open') return;
       const b = btn.getBoundingClientRect();
-      pop.style.top = `${b.bottom + 6}px`;
-      pop.style.left = `${Math.max(8, b.right - pop.offsetWidth)}px`;
+      const above = b.top - pop.offsetHeight - 6;
+      pop.style.top = `${above > 8 ? above : b.bottom + 6}px`;
+      pop.style.left = `${Math.max(8, Math.min(b.left, innerWidth - pop.offsetWidth - 8))}px`;
     };
     pop.addEventListener('toggle', onToggle);
     return () => pop.removeEventListener('toggle', onToggle);
@@ -39,13 +37,14 @@ export function SharePopover({
   const link = () => `${location.origin}/sessions/${sessionId}`;
 
   const copy = async (key: 'link' | 'time', url: string) => {
+    let result: 'link' | 'time' | 'failed' = key;
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(key);
-      setTimeout(() => setCopied(null), 1500);
     } catch {
-      /* clipboard blocked */
+      result = 'failed';
     }
+    setCopied(result);
+    setTimeout(() => setCopied(null), 1500);
   };
 
   const exportJson = () => {
@@ -61,22 +60,24 @@ export function SharePopover({
 
   return (
     <>
-      <button ref={btnRef} type="button" className="vp-btn" popoverTarget={popId} aria-label="Share session">
-        <ShareIcon size={14} />
+      <button ref={btnRef} type="button" className="key" popoverTarget={popId} aria-label="share">
+        <ShareIcon />
+        <span className="legend">share</span>
       </button>
-      <div ref={popRef} id={popId} popover="auto" className="share-pop">
-        <button type="button" className="share-item" onClick={() => copy('link', link())}>
-          {copied === 'link' ? <CheckIcon size={14} className="t-ok" /> : <CopyIcon size={14} />}
-          Copy session link
+      <div ref={popRef} id={popId} popover="auto" className="tray share">
+        <button type="button" className="option" onClick={() => copy('link', link())}>
+          {copied === 'link' ? <CheckIcon /> : <CopyIcon />}
+          copy link
         </button>
-        <button type="button" className="share-item" onClick={() => copy('time', `${link()}?t=${Math.floor(time)}`)}>
-          {copied === 'time' ? <CheckIcon size={14} className="t-ok" /> : <ClockIcon size={14} />}
-          Copy link at {formatClock(time)}
+        <button type="button" className="option" onClick={() => copy('time', `${link()}?t=${Math.floor(time)}`)}>
+          {copied === 'time' ? <CheckIcon /> : <ClockIcon />}
+          copy link at {formatClock(time)}
         </button>
-        <button type="button" className="share-item" onClick={exportJson}>
-          <DownloadIcon size={14} />
-          Export JSON
+        <button type="button" className="option" onClick={exportJson}>
+          <DownloadIcon />
+          export json
         </button>
+        {copied === 'failed' ? <p className="tray-note" role="alert">the browser blocked the clipboard.</p> : null}
       </div>
     </>
   );

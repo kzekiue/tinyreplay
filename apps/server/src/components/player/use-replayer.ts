@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReplayMeta } from '@/lib/replay-events';
-import { type Speed } from './shortcuts-and-speed';
+import { type Speed } from './controls';
 
 export type PlayerStatus = 'loading' | 'ready' | 'error' | 'empty' | 'unsupported';
 const SKIP_MS = 10_000;
@@ -83,9 +83,12 @@ export function useReplayer(
             speed: speedRef.current,
             skipInactive: false,
             showWarning: false,
-            // A short, fading trail behind the cursor. The warm tone is a fixed
+            // Replaying a recorded focus() would move real focus into the iframe,
+            // and every keyboard shortcut on this page would go dead.
+            triggerFocus: false,
+            // A short, fading trail behind the cursor: signal orange, as a fixed
             // rgba because the trail is canvas-drawn and cannot read a CSS var.
-            mouseTail: { duration: 360, lineCap: 'round', lineWidth: 4, strokeStyle: 'rgba(255, 138, 76, 0.5)' },
+            mouseTail: { duration: 360, lineCap: 'round', lineWidth: 4, strokeStyle: 'rgba(255, 90, 20, 0.6)' },
           }) as unknown as ReplayerLike;
           // Render a frame immediately - the Replayer constructor alone leaves the
           // stage blank until play()/pause() is called. Restores the prior playhead
@@ -98,11 +101,11 @@ export function useReplayer(
           setStatus('ready');
           setPlaying(false);
         } catch {
-          if (!cancelled) { setErrorMsg('TinyReplay could not rebuild this recording. It may be missing its first event batch.'); setStatus('unsupported'); }
+          if (!cancelled) { setErrorMsg('its first batch of events may be missing.'); setStatus('unsupported'); }
         }
       })
       .catch(() => {
-        if (!cancelled) { setErrorMsg('TinyReplay could not load the replay engine. Check the connection and try again.'); setStatus('error'); }
+        if (!cancelled) { setErrorMsg('check the connection to this server, then try again.'); setStatus('error'); }
       });
 
     return () => {

@@ -175,10 +175,14 @@ export function storeStats(): { sizeBytes: number; freeBytes: number | null; ses
   const p = resolveDbPath();
   let sizeBytes = 0;
   let freeBytes: number | null = null;
-  try {
-    sizeBytes = fs.statSync(p).size;
-  } catch {
-    /* :memory: or not yet flushed */
+  // In WAL mode recent recordings sit in the -wal file until a checkpoint, so the
+  // main file alone under-reports what is on disk.
+  for (const file of [p, `${p}-wal`]) {
+    try {
+      sizeBytes += fs.statSync(file).size;
+    } catch {
+      /* :memory:, not yet flushed, or already checkpointed */
+    }
   }
   try {
     const s = fs.statfsSync(p === ':memory:' ? process.cwd() : path.dirname(p));

@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: siteConfig.siteUrl, lastModified: now, changeFrequency: 'monthly', priority: 1 },
+    { url: `${siteConfig.siteUrl}/brand`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
     ...docs,
   ];
 }
